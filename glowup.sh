@@ -19,7 +19,7 @@
 
 set -u
 
-VERSION="2.11.3"
+VERSION="2.12.0"
 THEMES="catppuccin-mocha catppuccin-latte tokyo-night dracula gruvbox nord rose-pine rose-pine-dawn kanagawa synthwave everforest one-dark solarized-dark ayu-mirage github-dark monokai-pro"
 DEFAULT_THEME="catppuccin-mocha"
 TOOL_GROUPS_ALL="core cli dev cloud net gui"
@@ -1496,6 +1496,11 @@ until_ts() { # epoch s/ms or ISO-8601 -> "2h10m"
   if [ $s -ge 86400 ]; then printf '%dd%dh' $((s/86400)) $((s%86400/3600)); elif [ $s -ge 3600 ]; then printf '%dh%02dm' $((s/3600)) $((s%3600/60)); else printf '%dm' $(( (s+59)/60 )); fi
 }
 
+# ── claude-hud (tools · agents · todos lines), started now so it runs while we draw the rest ──
+HUD=$(ls -d "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/plugins/cache/claude-hud/claude-hud/*/hud.mjs 2>/dev/null | sort -V | tail -1)
+[ -n "$HUD" ] && command -v node >/dev/null 2>&1 && exec 3< <(printf '%s' "$input" | timeout 2 node "$HUD" 2>/dev/null)
+hudlines() { [ -n "$HUD" ] && { local h; h=$(cat <&3 2>/dev/null); [ -n "$h" ] && printf '\n%s' "$h"; }; }
+
 # ── Clawd state (written by glowup-hook.sh) ──
 GCFG="${XDG_CONFIG_HOME:-$HOME/.config}/glowup"; GCACHE="${XDG_CACHE_HOME:-$HOME/.cache}/glowup/claude"
 BUDDY=1; [ -f "$GCFG/buddy-off" ] && BUDDY=0
@@ -1595,7 +1600,7 @@ fi
 
 if [ "$BUDDY" = 0 ]; then
   [ -n "$lim" ] && l2="$l2  $(fg "$SURFACE2")│$R  $lim"
-  printf '%s\n%s' "$l1" "$l2"; exit 0
+  printf '%s\n%s%s' "$l1" "$l2" "$(hudlines)"; exit 0
 fi
 
 # ── Clawd, Claude Code's mascot, stands on (or beside) the status line ──
@@ -1697,10 +1702,10 @@ H=$Rp; [ -n "$deco" ] && [ $((TRACK - x)) -ge $dw ] && H="$deco${Rp:dw}"   # ♥
 A=$Rp; [ -n "$deco2" ] && [ $((TRACK - x)) -ge 2 ] && A="$deco2${Rp:2}"   # cigarette in his hand
 if [ "$BUDPOS" = side ]; then
   l3="$lbl"; [ -n "$lim" ] && l3="$l3${l3:+  $(fg "$SURFACE2")│$R  }$lim"
-  printf '%s  %s\n%s  %s\n%s  %s' "$R$L$c1$H" "$l1" "$R$L$c2$A" "$l2" "$R$LF$c3$RF" "$l3"
+  printf '%s  %s\n%s  %s\n%s  %s%s' "$R$L$c1$H" "$l1" "$R$L$c2$A" "$l2" "$R$LF$c3$RF" "$l3" "$(hudlines)"
 else   # top: Clawd walks on the status line, his mood beside him
   [ -n "$lim" ] && l2="$l2  $(fg "$SURFACE2")│$R  $lim"
-  printf '%s\n%s\n%s\n%s\n%s' "$R $L$c1$H" "$R $L$c2$A  $lbl" "$R $LF$c3$RF" "$l1" "$l2"
+  printf '%s\n%s\n%s\n%s\n%s%s' "$R $L$c1$H" "$R $L$c2$A  $lbl" "$R $LF$c3$RF" "$l1" "$l2" "$(hudlines)"
 fi
 EOF
   chmod +x "$STATUSLINE"
@@ -1815,6 +1820,22 @@ install_claude_plugins() {
   claude_theme_plugins_for ""
 }
 
+# claude-hud (MIT, jarrodwatts/claude-hud): glowup's status line appends its tools · agents · todos lines
+install_claude_hud() {
+  has claude || return 0
+  has node || { warn "claude-hud needs Node 22.18+ — skipped"; return 0; }
+  if ! claude plugin list --json 2>/dev/null | grep -q '"claude-hud@'; then
+    claude plugin marketplace add jarrodwatts/claude-hud >/dev/null 2>&1
+    claude plugin install claude-hud@claude-hud >/dev/null 2>&1 || { warn "claude-hud install failed — try: claude plugin install claude-hud@claude-hud"; return 0; }
+  fi
+  local cfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/claude-hud/config.json"
+  if [ ! -f "$cfg" ]; then   # only its activity lines: glowup already draws model, folder, git, context and limits
+    mkdir -p "$(dirname "$cfg")"
+    printf '{"elementOrder":["tools","agents","todos"],"display":{"showTools":true,"showAgents":true,"showTodos":true}}\n' > "$cfg"
+  fi
+  ok "claude-hud → tools · agents · todos under the status line"
+}
+
 # claude_theme_plugins_for <plugin|""> — enable only that animated-theme plugin, disable the rest
 claude_theme_plugins_for() {
   has claude || return 0
@@ -1868,6 +1889,7 @@ write_claude() {
   write_claude_themes
   write_statusline
   write_claude_hook
+  install_claude_hud
   if claude_settings apply; then ok "claude → theme custom:glowup-$THEME · status line v3 · tmux activity badges · tips"
   else warn "claude themes written, but settings.json was not updated"; fi
   local cur; cur=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("theme",""))' "$CLAUDE_SETTINGS" 2>/dev/null)

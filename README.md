@@ -27,6 +27,7 @@ glowup uninstall                # remove glowup's changes (backups kept)
 
   <sub>Regenerate with <code>python3 tools/clawd2gif.py</code>.</sub>
 
+- **[claude-hud](https://github.com/jarrodwatts/claude-hud)** (MIT) — installed as a plugin; its live tool, subagent and todo lines appear under glowup's status line (glowup keeps drawing the model, git, context and limits). Needs Node 22.18+; `CLAUDE_HUD_DISABLE=1` hides it for a session.
 - **Live activity in tmux tabs** via Claude Code hooks: `✻` working · `◆` needs you · `✓` done
 - **Animated themes** — installs [CodySpooner/ClaudeCodeThemes](https://github.com/CodySpooner/ClaudeCodeThemes) (MIT): **Hacker** (matrix rain + boot banner) from `hacker-terminal`, and **Sakura, Voltage, Royal, Crunch, Xody** from `theme-pack`. Pick them in `/theme`; glowup leaves an animated pick alone when you switch palettes. `glowup plugins` installs them on their own, `--no-plugins` skips them.
 - glowup tips in the spinner, extra spinner verbs; tmux `prefix a` / `prefix A` open Claude in a split / window
