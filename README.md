@@ -8,6 +8,7 @@ One script to rebuild and theme a terminal: toolchain, shells, tmux, prompt and 
 ./glowup.sh                     # pick a theme and install (first run)
 glowup theme [name|random]      # switch theme everywhere
 glowup claude [name]            # switch only Claude Code (hacker, sakura, glowup-nord …)
+glowup mode [name…|all|off]     # Clawd modes: beer, rapper, killer, doomsday, dune, explicit
 glowup tools [--check|--list]   # install / audit the toolchain
 glowup doctor                   # check setup
 glowup uninstall                # remove glowup's changes (backups kept)
@@ -26,6 +27,14 @@ glowup uninstall                # remove glowup's changes (backups kept)
   </table>
 
   <sub>Regenerate with <code>python3 tools/clawd2gif.py</code>.</sub>
+
+- **Clawd modes** — `glowup mode beer dune` (or `all`, `off`; plain `glowup mode` lists them). Enabled modes take turns every 5 minutes; each puts a costume and props on Clawd, gives him his own idle routine and adds its spinner verbs:
+  - **beer** — a foamy mug, sips, rosy cheeks, bubbles
+  - **rapper** — gold chain, bobs to the beat with ♪ notes, mic drop when Claude is done
+  - **killer** — hockey mask, a knife that catches the light, a slow stalk
+  - **doomsday** — armour and a cape, a gauntlet whose stones glow in turn, thunder
+  - **dune** — blue-in-blue eyes, dunes drifting under his feet, something big surfacing behind him
+  - **explicit** — naked behind a `#@$%&` censor bar, swears, uncensored spinner verbs (off unless you enable it)
 
 - **[claude-hud](https://github.com/jarrodwatts/claude-hud)** (MIT) — installed as a plugin; its live tool, subagent and todo lines appear under glowup's status line (glowup keeps drawing the model, git, context and limits). Needs Node 22.18+; `CLAUDE_HUD_DISABLE=1` hides it for a session.
 - **Live activity in tmux tabs** via Claude Code hooks: `✻` working · `◆` needs you · `✓` done
