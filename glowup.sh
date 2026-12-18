@@ -286,7 +286,7 @@ backup() { # keep the very first original + a timestamped copy every run
 
 strip_block() { # remove "# >>> glowup >>>" … "# <<< glowup <<<" from file
   [ -f "$1" ] || return 0
-  awk '/^# >>> glowup >>>/{skip=1;next} /^# <<< glowup <<</{skip=0;next} !skip' "$1" > "$1.glowup.tmp" && mv "$1.glowup.tmp" "$1"
+  awk '/^# >>> glowup >>>/{skip=1;next} /^# <<< glowup <<</{skip=0;next} !skip' "$1" > "$1.glowup.tmp" && cat "$1.glowup.tmp" > "$1" && rm -f "$1.glowup.tmp"  # cat, not mv: keeps a symlinked rc file a symlink
 }
 
 append_block() { # append_block FILE "body"  — replaces any previous glowup block
@@ -1405,6 +1405,7 @@ write_wt() { # wt apply|remove
     "$MUTED" "$B_RED" "$B_GREEN" "$B_YELLOW" "$B_BLUE" "$B_MAGENTA" "$B_CYAN" "$B_WHITE" <<'PY'
 import json, os, sys, tempfile
 mode, path, distro, prev, icons = sys.argv[1:6]
+path = os.path.realpath(path)  # write through a symlink (dotfiles, shared config) instead of replacing it
 c = sys.argv[6:]
 keys = ["background","foreground","cursorColor","selectionBackground","black","red","green","yellow","blue","purple","cyan","white",
         "brightBlack","brightRed","brightGreen","brightYellow","brightBlue","brightPurple","brightCyan","brightWhite"]
@@ -1854,6 +1855,7 @@ claude_settings() { # claude_settings apply|remove
   python3 - "$1" "$CLAUDE_SETTINGS" "custom:glowup-$THEME" "$STATUSLINE" "$CLAUDE_HOOK" <<'PY' || return 1
 import json, os, sys, tempfile
 mode, path, theme, cmd, hook = sys.argv[1:6]
+path = os.path.realpath(path)  # write through a symlink (dotfiles, shared config) instead of replacing it
 HOOK_EVENTS = {"UserPromptSubmit": "working", "PostToolUse": "working", "Notification": "waiting",
                "Stop": "done", "SessionEnd": "clear"}
 def strip_glowup_hooks(d):
@@ -1980,6 +1982,7 @@ cmd_claude_theme() {
   python3 - "$CLAUDE_SETTINGS" "$id" <<'PY' || return 1
 import json, os, sys, tempfile
 path, theme = sys.argv[1:3]
+path = os.path.realpath(path)  # write through a symlink (dotfiles, shared config) instead of replacing it
 try: d = json.load(open(path))
 except FileNotFoundError: d = {}
 d["theme"] = theme
