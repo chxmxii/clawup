@@ -42,7 +42,7 @@ catppuccin-mocha · catppuccin-latte · tokyo-night · dracula · gruvbox · nor
 
 ## What it covers
 
-**What it themes:** Claude Code (custom theme, 2-row status line, tips, spinner verbs) · tmux · bash · fish · starship · git/delta · lazygit · btop · fzf · eza · bat · Windows Terminal (on WSL)
+**What it themes:** Claude Code (custom theme, 2-row status line, tips, spinner verbs) · tmux · bash · zsh · fish · starship · git/delta · lazygit · btop · fzf · eza · bat · Windows Terminal (on WSL)
 
 **Toolchain groups** (Fedora-first, other distros get the core set):
 
@@ -55,7 +55,7 @@ catppuccin-mocha · catppuccin-latte · tokyo-night · dracula · gruvbox · nor
 | net   | ncat, dig, whois, traceroute, tcpdump, strace, lsof, openvpn, ffuf, exegol |
 | gui   | webkit2gtk / Tauri build deps, xdotool, Xvfb, NSIS |
 
-Install options: `--theme NAME`, `--tools=core,dev`, `--minimal`, `--plain` (no Nerd Font icons), `-y`, and `--no-{tools,tmux,bash,fish,claude,git,apps,wt,plugins}`.
+Install options: `--theme NAME`, `--tools=core,dev`, `--minimal`, `--plain` (no Nerd Font icons), `-y`, and `--no-{tools,tmux,bash,zsh,fish,claude,git,apps,wt,plugins}`.
 
 Safe to re-run: every file it touches is backed up to `~/.config/glowup/backups/`, and it only edits its own `# >>> glowup >>>` blocks. Icons need a Nerd Font (`glowup font`).
 
