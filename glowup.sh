@@ -1718,22 +1718,23 @@ fi
 # ── Clawd, Claude Code's mascot, stands on (or beside) the status line ──
 # The status line redraws every second; each redraw picks a frame from the clock.
 # Every row starts with $R: Claude Code trims leading spaces, which knocked his head out of line with his body.
+# Write ${O}▐, never $O▐: macOS bash 3.2 reads a UTF-8 byte after a variable name as part of the name.
 O=$(fg '#d77757'); t=$NOW
-EYES=" $O▐▛███▜▌$R "; BLINK=" $O▐█████▌$R "; ARMS="$O▝▜█████▛▘$R"
-LOOKL=" $O▐▜██▛█▌$R "; LOOKR=" $O▐█▜██▛▌$R "             # eyes shift half a cell left / right
-UP1="$O▐▟▛███▜▙▌$R"; UP2="$O ▐█████▌ $R"                 # arms raised
-LUP1="$O▐▟▛███▜▌$R "; LUP2="$O ▐█████▛▘$R"; RUP1=" $O▐▛███▜▙▌$R"; RUP2="$O▝▜█████▌$R "   # one arm up: left / right
+EYES=" ${O}▐▛███▜▌$R "; BLINK=" ${O}▐█████▌$R "; ARMS="${O}▝▜█████▛▘$R"
+LOOKL=" ${O}▐▜██▛█▌$R "; LOOKR=" ${O}▐█▜██▛▌$R "             # eyes shift half a cell left / right
+UP1="${O}▐▟▛███▜▙▌$R"; UP2="$O ▐█████▌ $R"                 # arms raised
+LUP1="${O}▐▟▛███▜▌$R "; LUP2="$O ▐█████▛▘$R"; RUP1=" ${O}▐▛███▜▙▌$R"; RUP2="${O}▝▜█████▌$R "   # one arm up: left / right
 K="$(fg '#ff8fab')$(bg '#d77757')"                         # blush: a pink quarter-cell under each eye
-BLUSH="$O▝▜$K▘$R$O███$K▝$R$O▛▘$R"; UPBLUSH="$O ▐$K▘$R$O███$K▝$R$O▌ $R"
+BLUSH="${O}▝▜${K}▘$R${O}███${K}▝$R${O}▛▘$R"; UPBLUSH="$O ▐${K}▘$R${O}███${K}▝$R${O}▌ $R"
 PINK=$(fg '#ff8fab'); deco=""; dw=2; deco2=""             # deco ($dw cells) floats beside his head, deco2 beside his arms
 shades() {   # $1: ▀ = over his eyes, ▄ = up on his forehead; $2: lens cell (2,3,5,6) catching a glint
-  local s=" $O▐" c b
+  local s=" ${O}▐" c b
   for c in 2 3 4 5 6; do
     case $c in 2|5) b='#4a4f86' ;; 3|6) b='#262840' ;; *) b='#0e0e14' ;; esac   # tinted lens fading out · black bridge
     [ "$c" = "${2:-}" ] && b='#a3a9e6'
     s="$s$(fg '#d77757')$(bg "$b")$1"
   done
-  c1="$s$R$O▌$R "
+  c1="$s$R${O}▌$R "
 }
 FEET="$O  ▘▘ ▝▝  $R"; STEP="$O  ▝▝ ▘▘  $R"; TUCK="$O   ▝▘▝▘  $R"
 c1=$EYES; c2=$ARMS; c3=$FEET; lbl=""
@@ -1783,27 +1784,27 @@ case "$CSTATE" in
            [ $((t % 7)) = 0 ] && c1=$BLINK
            set -- ✻ ✶ ✷ ✸; shift $((t % 4)); lbl="$(fg "$ACCENT2")$1 working$R" ;;
   waiting) if [ $((t % 2)) = 0 ]; then c1=$UP1; c2=$UPBLUSH; else hop; c2=$BLUSH; fi   # blushing, hopping, waving at you
-           lbl="$(fg "$YELLOW")$B◆ needs you$R" ;;
+           lbl="$(fg "$YELLOW")${B}◆ needs you$R" ;;
   done)    if [ "$since" -lt 8 ]; then                     # victory jumps
              if [ $((t % 2)) = 0 ]; then c1=$UP1; c2=$UPBLUSH; c3=$TUCK; else c1=$BLINK; c2=$BLUSH; fi   # jump, then a happy squint
-             deco=" $PINK♥$R"
+             deco=" ${PINK}♥$R"
            else idle; fi
            lbl="$(fg "$GREEN")✓ done$R" ;;
   *)       idle ;;
 esac
 if [ "${H5%.*}" -ge 100 ] 2>/dev/null; then              # 5h limit used up: dead, greyed out, soul drifting off
-  X="$(fg '#16161e')$(bg '#6c6f85')"; c1=" $O▐$X×$R$O███$X×$R$O▌$R "; c2=$ARMS; c3=$FEET; x=0; mv=0; deco2=""
+  X="$(fg '#16161e')$(bg '#6c6f85')"; c1=" ${O}▐${X}×$R${O}███${X}×$R${O}▌$R "; c2=$ARMS; c3=$FEET; x=0; mv=0; deco2=""
   [ $((t % 7)) = 0 ] && c3=$STEP                          # the odd twitch
   GR=$(fg '#6c6f85'); c1=${c1//$O/$GR}; c2=${c2//$O/$GR}; c3=${c3//$O/$GR}
   set -- " ˚" "  °" "   ∘" "    ·"; shift $((t % 4)); deco="$(fg "$MUTED")$1$R"; dw=$(( 2 + t % 4 ))
-  lbl="$(fg "$RED")$B✕ out of usage$R${r5:+ $(fg "$MUTED")↻ $r5$R}"
+  lbl="$(fg "$RED")${B}✕ out of usage$R${r5:+ $(fg "$MUTED")↻ $r5$R}"
 elif [ "$pct" -ge 90 ]; then
-  lbl="$(fg "$RED")$B● context almost full$R"
+  lbl="$(fg "$RED")${B}● context almost full$R"
   case "$CSTATE" in working|waiting) ;; *)                 # idle: plugged in, recharging
     c1=$BLINK; c2=$ARMS; c3=$TUCK; x=0; mv=0
     set -- ▁ ▂ ▃ ▄ ▅ ▆ ▇ █; shift $((t % 8)); deco2="$(fg "$MUTED")╾$(fg "$GREEN")$1$R"
     deco=" $(fg "$YELLOW")$( [ $((t % 2)) = 0 ] && echo ϟ || echo ' ')$R"; dw=2
-    lbl="$(fg "$YELLOW")$Bϟ recharging$R $(fg "$MUTED")$pct%$R" ;;
+    lbl="$(fg "$YELLOW")${B}ϟ recharging$R $(fg "$MUTED")$pct%$R" ;;
   esac
 fi
 L=$(printf '%*s' "$x" ''); Rp=$(printf '%*s' $((TRACK - x)) ''); LF=$L; RF=$Rp   # pads keep the text beside him still
