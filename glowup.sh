@@ -1804,7 +1804,7 @@ case "$MODE" in
               else [ $((t % 8)) -ge 4 ] && c2=$BLUSH                                        # rosy cheeks
                    set -- "°" " " "˚" " "; shift $((t % 4)); deco=" $(fg '#fff8e1')${1}$R"; dw=2; fi   # bubbles
             fi
-            [ -z "$lbl" ] && lbl="$(fg "$AMB")‿ cheers$R" ;;
+            [ -z "$lbl" ] && lbl="$(fg "$AMB")◡ cheers$R" ;;
   rapper)   GLD="$(fg '#ffd700')$(bg '#d77757')"
             if [ $idling = 1 ]; then                                                   # bobbing to the beat, hand up on the 4
               x=$(( TRACK / 2 + t % 2 )); mv=0; c1=$EYES; c2=$ARMS; c3=$FEET; [ $((t % 2)) = 0 ] && c3=$STEP

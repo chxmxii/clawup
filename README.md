@@ -35,6 +35,12 @@ glowup uninstall                # remove glowup's changes (backups kept)
   - **doomsday** — armour and a cape, a gauntlet whose stones glow in turn, thunder
   - **dune** — blue-in-blue eyes, dunes drifting under his feet, something big surfacing behind him
   - **explicit** — naked behind a `#@$%&` censor bar, swears, uncensored spinner verbs (off unless you enable it)
+  <table>
+  <tr><td align="center"><img src="docs/clawd/mode-beer.gif" width="250" alt="beer"><br><sub>beer</sub></td><td align="center"><img src="docs/clawd/mode-rapper.gif" width="250" alt="rapper"><br><sub>rapper</sub></td><td align="center"><img src="docs/clawd/mode-killer.gif" width="250" alt="killer"><br><sub>killer</sub></td></tr>
+  <tr><td align="center"><img src="docs/clawd/mode-doomsday.gif" width="250" alt="doomsday"><br><sub>doomsday</sub></td><td align="center"><img src="docs/clawd/mode-dune.gif" width="250" alt="dune"><br><sub>dune</sub></td><td align="center"><img src="docs/clawd/mode-explicit.gif" width="250" alt="explicit"><br><sub>explicit</sub></td></tr>
+  </table>
+
+  <sub>Regenerate with <code>python3 tools/clawd2gif.py beer rapper killer doomsday dune explicit</code> (on macOS add <code>CLAWD_FONT=/System/Library/Fonts/Menlo.ttc</code>).</sub>
 
 - **[claude-hud](https://github.com/jarrodwatts/claude-hud)** (MIT) — installed as a plugin; its live tool, subagent and todo lines appear under glowup's status line (glowup keeps drawing the model, git, context and limits). Needs Node 22.18+; `CLAUDE_HUD_DISABLE=1` hides it for a session.
 - **Live activity in tmux tabs** via Claude Code hooks: `✻` working · `◆` needs you · `✓` done
