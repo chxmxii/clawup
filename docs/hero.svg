@@ -159,10 +159,7 @@
 <text x="223.5" y="240.4" fill="#6e6a86" text-anchor="middle">i</text>
 <text x="232.1" y="240.4" fill="#6e6a86" text-anchor="middle">n</text>
 <text x="240.7" y="240.4" fill="#6e6a86" text-anchor="middle">e</text>
-<rect x="60.10" y="246.00" width="4.80" height="10.50" fill="#d77757" shape-rendering="crispEdges"/>
-<rect x="60.10" y="256.00" width="4.80" height="10.50" fill="#d77757" shape-rendering="crispEdges"/>
 <rect x="68.70" y="246.00" width="4.80" height="10.50" fill="#d77757" shape-rendering="crispEdges"/>
-<rect x="64.40" y="256.00" width="4.80" height="10.50" fill="#d77757" shape-rendering="crispEdges"/>
 <rect x="68.70" y="256.00" width="4.80" height="10.50" fill="#d77757" shape-rendering="crispEdges"/>
 <rect x="73.00" y="246.00" width="4.80" height="10.50" fill="#d77757" shape-rendering="crispEdges"/>
 <rect x="77.30" y="246.00" width="4.80" height="10.50" fill="#d77757" shape-rendering="crispEdges"/>
@@ -187,6 +184,8 @@
 <rect x="120.30" y="256.00" width="4.80" height="10.50" fill="#d77757" shape-rendering="crispEdges"/>
 <rect x="124.60" y="246.00" width="4.80" height="10.50" fill="#d77757" shape-rendering="crispEdges"/>
 <rect x="124.60" y="256.00" width="4.80" height="10.50" fill="#d77757" shape-rendering="crispEdges"/>
+<rect x="60.10" y="266.00" width="4.80" height="10.50" fill="#d77757" shape-rendering="crispEdges"/>
+<rect x="64.40" y="266.00" width="4.80" height="10.50" fill="#d77757" shape-rendering="crispEdges"/>
 <rect x="68.70" y="266.00" width="4.80" height="10.50" fill="#d77757" shape-rendering="crispEdges"/>
 <rect x="68.70" y="276.00" width="4.80" height="10.50" fill="#d77757" shape-rendering="crispEdges"/>
 <rect x="73.00" y="266.00" width="4.80" height="10.50" fill="#d77757" shape-rendering="crispEdges"/>

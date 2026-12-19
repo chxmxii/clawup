@@ -19,7 +19,7 @@
 
 set -u
 
-VERSION="2.14.0"
+VERSION="2.14.1"
 THEMES="catppuccin-mocha catppuccin-latte tokyo-night dracula gruvbox nord rose-pine rose-pine-dawn kanagawa synthwave everforest one-dark solarized-dark ayu-mirage github-dark monokai-pro"
 DEFAULT_THEME="catppuccin-mocha"
 TOOL_GROUPS_ALL="core cli dev cloud net gui"
@@ -240,7 +240,7 @@ preview() {
   printf '  %s❯%s %sgit%s %scommit%s %s"ship it"%s\n' "$(fgc "$GREEN")$B" "$R" "$(fgc "$BLUE")" "$R" "$(fgc "$FG")" "$R" "$(fgc "$GREEN")" "$R"
   printf '\n  %sclaude code status line%s\n  ' "$(fgc "$MUTED")" "$R"
   local O; O=$(fgc '#d77757')
-  printf ' %s▐▟▛███▜▙▌%s\n   %s ▐█████▌ %s  %s◆ needs you%s\n   %s  ▘▘ ▝▝  %s\n  ' "$O" "$R" "$O" "$R" "$(fgc "$YELLOW")$B" "$R" "$O" "$R"
+  printf '  %s▐▛███▜▙▌%s\n   %s▝▜█████▌%s   %s◆ needs you%s\n   %s  ▘▘ ▝▝  %s\n  ' "$O" "$R" "$O" "$R" "$(fgc "$YELLOW")$B" "$R" "$O" "$R"
   printf '%s%s%s%s ✻ Opus %s%s%s%s %s code/app %s%s %s main %s+2 %s~1 %s↑3 %s%s%s  %s%s #7 approved%s\n  ' \
     "$(fgc "$ACCENT")" "$RL" "$(bgc "$ACCENT")$(fgc "$BG")" "$B" "$R" "$(fgc "$ACCENT")$(bgc "$SURFACE")" "$RR" "$(fgc "$FG")" "$I_DIR" \
     "$R$(fgc "$SURFACE")$(bgc "$SURFACE2")$RR" "$(fgc "$ACCENT2")" "$I_GIT" "$(fgc "$GREEN")" "$(fgc "$YELLOW")" "$(fgc "$CYAN")" "$R$(fgc "$SURFACE2")" "$RR" "$R" "$(fgc "$GREEN")" "" "$R"
@@ -1818,8 +1818,8 @@ case "$MODE" in
             fi
             [ -z "$lbl" ] && lbl="$(fg '#ffd700')♪ spitting bars$R" ;;
   killer)   if [ $idling = 1 ]; then c1=$EYES; c2=$ARMS; c3=$FEET; deco=""; [ $((t % 12)) -lt 9 ] && walk $((t / 2)); fi   # slow stalk, then a still stare
-            MSK="$(fg '#ececec')$(bg '#1c1c1c')▛▄█▄▜${R}${O}"                         # hockey mask: eye and breathing holes
-            c1=${c1//▛███▜/$MSK}; c1=${c1//▜██▛█/$MSK}; c1=${c1//█▜██▛/$MSK}; c1=${c1//█████/$MSK}
+            MW="$(fg '#ececec')$(bg '#1c1c1c')"                                       # hockey mask: white face, dark eye holes
+            for k in ▛███▜ ▜██▛█ █▜██▛ █████; do c1=${c1//$k/$MW$k$R$O}; done
             k='#a8a8a8'; [ $((t % 5)) = 0 ] && k='#ffffff'                           # the blade catches the light
             deco2="$(fg '#7a4a2a')▪$(fg "$k")━$R"
             [ -z "$lbl" ] && lbl="$(fg "$RED")· · · behind you$R" ;;
@@ -1842,7 +1842,8 @@ case "$MODE" in
             fi
             BLU="$(fg '#d77757')$(bg '#3b82f6')"; c1=${c1//▛/${BLU}▛${R}${O}}; c1=${c1//▜/${BLU}▜${R}${O}}   # blue-in-blue eyes
             [ -z "$lbl" ] && lbl="$(fg "$SND")≈ deep desert$R" ;;
-  explicit) GX5='#@$%&'; GX3='#@!'; CNS="$(fg '#ffffff')$(bg '#000000')"
+  # explicit: no & in the censor text, bash 5.2 swaps & in ${x//a/b} for the matched text
+  explicit) GX5='#@$%!'; GX3='#@!'; CNS="$(fg '#ffffff')$(bg '#000000')"
             c2=${c2//█████/${CNS}${GX5}${R}${O}}; c2=${c2//███/${CNS}${GX3}${R}${O}}  # naked, so: censor bar
             if [ $idling = 1 ] && [ $((t % 6)) -lt 3 ]; then
               set -- "fuck!" "shit." "damn." "FFS. " "bitch"; shift $(( t / 6 % 5 )); deco=" $(fg '#ff5f5f')${1}$R"; dw=6

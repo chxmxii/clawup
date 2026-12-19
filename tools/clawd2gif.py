@@ -17,7 +17,8 @@ from ansi2svg import QUAD, ROOT, parse  # noqa: E402
 OUT = os.path.join(ROOT, "docs", "clawd")
 FONT = os.environ.get("CLAWD_FONT", "/usr/share/fonts/adwaita-mono-fonts/AdwaitaMono-Regular.ttf")
 BG, FG = "#1f1f28", "#dcd7ba"            # kanagawa
-CW, LH, PAD, COLS, ROWS = 12, 26, 10, 44, 3
+BORDER = "#363646"
+CW, LH, PAD, COLS, ROWS = 8, 18, 12, 44, 3   # small cells, shown at 1:1 in the README so the pixels stay crisp
 SID = "abc"                               # idle routine order depends on len(SID)
 T0 = 1_800_000_000 - 1_800_000_000 % 60  # any minute boundary
 
@@ -44,7 +45,7 @@ def frames(script, tmp, state, ts, age=None, extra=None, mode=None):
         elif os.path.exists(f):
             os.remove(f)
         env = dict(os.environ, FT=str(t), COLUMNS="120", XDG_CACHE_HOME=os.path.join(tmp, "cache"),
-                   XDG_CONFIG_HOME=os.path.join(tmp, "cfg"))
+                   XDG_CONFIG_HOME=os.path.join(tmp, "cfg"), CLAUDE_CONFIG_DIR=tmp)   # no claude-hud: it isn't in the GIFs
         inp = json.dumps({"session_id": SID, "model": {"display_name": "Opus"}, "workspace": {"current_dir": "/tmp"}, **(extra or {})})
         res = subprocess.run(["bash", script], input=inp, capture_output=True, text=True, env=env, check=True)
         out.append(res.stdout.split("\n")[:ROWS])
@@ -54,6 +55,7 @@ def frames(script, tmp, state, ts, age=None, extra=None, mode=None):
 def draw(rows, font):
     img = Image.new("RGB", (PAD * 2 + COLS * CW, PAD * 2 + ROWS * LH), BG)
     d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, img.width - 1, img.height - 1], outline=BORDER)
     for r, line in enumerate(rows):
         for c, (ch, fg, bg, _bold) in enumerate(parse(line, FG, None)[:COLS]):
             x, y = PAD + c * CW, PAD + r * LH
@@ -79,7 +81,7 @@ def idle_start(routine):
 
 
 def main():
-    font = ImageFont.truetype(FONT, 17)
+    font = ImageFont.truetype(FONT, 12)
     os.makedirs(OUT, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         script = os.path.join(tmp, "statusline.sh"); open(script, "w").write(statusline())
@@ -103,12 +105,22 @@ def main():
         }
         jobs = [(n, n, a) for n, a in anims.items()] + [(m, f"mode-{m}", (None, ts, None, None, m)) for m, ts in modes.items()]
         only = set(sys.argv[1:])
+        made = {}
         for key, name, (state, ts, age, *extra) in jobs:
             if only and key not in only: continue
-            imgs = [draw(rows, font) for rows in frames(script, tmp, state, ts, age, *extra)]
-            path = os.path.join(OUT, f"{name}.gif")
-            imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=600, loop=0, optimize=True)
-            print(f"{path}  ({len(imgs)} frames)")
+            made[name] = [draw(rows, font) for rows in frames(script, tmp, state, ts, age, *extra)]
+            save(name, made[name])
+        # the reel: a few seconds of each state, for the top of the README's Clawd section
+        cuts = [("working", 0, 6), ("working", 22, 4), ("waiting", 0, 4), ("done", 0, 4), ("dance", 0, 4),
+                ("smoke", 0, 6), ("nap", 0, 4), ("recharge", 0, 4), ("dead", 0, 4)]
+        if all(n in made for n, *_ in cuts):
+            save("reel", [img for n, a, k in cuts for img in made[n][a:a + k]])
+
+
+def save(name, imgs):
+    path = os.path.join(OUT, f"{name}.gif")
+    imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=600, loop=0, optimize=True)
+    print(f"{path}  ({len(imgs)} frames, {imgs[0].width}x{imgs[0].height})")
 
 
 if __name__ == "__main__":
