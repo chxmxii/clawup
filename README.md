@@ -10,6 +10,7 @@ glowup theme [name|random]      # switch theme everywhere
 glowup claude [name]            # switch only Claude Code (hacker, sakura, glowup-nord …)
 glowup mode [name…|all|off]     # Clawd modes: beer, rapper, killer, doomsday, dune, explicit
 glowup prompt minimal|powerline  # one-line prompt (folder branch ❯) or the powerline blocks
+glowup customize                # one menu for everything: theme, Claude theme, prompt, Clawd, modes, icons
 glowup tools [--check|--list]   # install / audit the toolchain
 glowup doctor                   # check setup
 glowup uninstall                # remove glowup's changes (backups kept)

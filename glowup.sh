@@ -2012,6 +2012,45 @@ cmd_mode() {
   else ok "Clawd modes off"; fi
 }
 
+# glowup customize — one menu over every setting; each pick runs the matching glowup command
+ask() { # ask "question" option… → the picked option on stdout (fzf, else a numbered list)
+  local q=$1; shift
+  if has fzf; then printf '%s\n' "$@" | fzf --height=40% --layout=reverse --border=rounded --prompt="$q ❯ " --no-multi
+  else local o PS3="$q ❯ "; select o in "$@"; do [ -n "$o" ] && { printf '%s' "$o"; break; }; done < /dev/tty; fi
+}
+cmd_customize() {
+  tty_ok || { err "glowup customize needs a terminal"; return 1; }
+  local self=$0 pick v
+  [ -f "$self" ] || self=$(command -v glowup)
+  while :; do
+    [ -f "$STATE" ] && . "$STATE"
+    local prompt=powerline buddy=top modes
+    [ "$(cat "$PROMPT_FILE" 2>/dev/null)" = minimal ] && prompt=minimal
+    [ -f "$GDIR/buddy-pos" ] && buddy=$(cat "$GDIR/buddy-pos"); [ -f "$GDIR/buddy-off" ] && buddy=off
+    modes=$(enabled_modes | tr '\n' ' '); modes=${modes% }
+    pick=$(ask "customize" \
+      "theme         ${THEME:-$DEFAULT_THEME}" \
+      "claude theme  $(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("theme",""))' "$CLAUDE_SETTINGS" 2>/dev/null)" \
+      "prompt        $prompt" \
+      "clawd         $buddy" \
+      "clawd modes   ${modes:-off}" \
+      "icons         ${ICONS:-nerd}" \
+      "done") || return 0
+    case "$pick" in
+      theme*)  bash "$self" theme ;;
+      claude*) bash "$self" claude ;;
+      prompt*) v=$(ask prompt minimal powerline) && bash "$self" prompt "$v" ;;
+      "clawd "*) v=$(ask clawd top side off) && bash "$self" buddy "$v" ;;
+      "clawd modes"*)
+        if has fzf; then v=$(printf '%s\n' off $MODES_ALL | fzf --multi --height=40% --layout=reverse --border=rounded --prompt="modes (tab = pick several) ❯ ")
+        else v=$(ask "clawd modes" off all $MODES_ALL); fi
+        [ -n "$v" ] && { case " $(echo $v) " in *" off "*) v=off ;; esac; bash "$self" mode $v; } ;;
+      icons*)  v=$(ask icons nerd plain) && { ICONS=$v; THEME=${THEME:-$DEFAULT_THEME}; apply_all; } ;;
+      *) return 0 ;;
+    esac
+  done
+}
+
 # glowup prompt [powerline|minimal] — the starship prompt style
 cmd_prompt() {
   case "${1:-}" in
@@ -2389,6 +2428,7 @@ usage:
   glowup buddy [top|side|off|on] Clawd on top of / beside the Claude Code status line
   glowup mode [NAME…|all|off]    Clawd modes, rotating every 5 min: $MODES_ALL
   glowup prompt [minimal|powerline]  starship prompt: one plain line, or the powerline blocks
+  glowup customize               one menu for all of it: theme, Claude theme, prompt, Clawd, modes, icons
   glowup doctor                  check your setup
   glowup uninstall [-y]          remove glowup's changes (keeps installed tools)
 
@@ -2412,6 +2452,7 @@ case "${1:-}" in
   plugins) install_claude_plugins ;;
   mode|modes) shift; cmd_mode "$@" ;;
   prompt) cmd_prompt "${2:-}" ;;
+  customize|config) cmd_customize ;;
   claude) cmd_claude_theme "${2:-}" ;;
   buddy) case "${2:-}" in
            off) mkdir -p "$GDIR"; : > "$GDIR/buddy-off"; ok "Clawd is off (glowup buddy on to bring him back)" ;;
