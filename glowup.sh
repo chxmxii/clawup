@@ -19,7 +19,7 @@
 
 set -u
 
-VERSION="2.14.1"
+VERSION="2.14.2"
 THEMES="catppuccin-mocha catppuccin-latte tokyo-night dracula gruvbox nord rose-pine rose-pine-dawn kanagawa synthwave everforest one-dark solarized-dark ayu-mirage github-dark monokai-pro"
 DEFAULT_THEME="catppuccin-mocha"
 TOOL_GROUPS_ALL="core cli dev cloud net gui"
@@ -1555,8 +1555,9 @@ RED='#f38ba8' GREEN='#a6e3a1' YELLOW='#f9e2af' BLUE='#89b4fa' MAGENTA='#f5c2e7' 
 # shellcheck disable=SC1090
 [ -f "$PAL" ] && . "$PAL"
 rgb() { local h=${1#\#}; printf '%d;%d;%d' "0x${h:0:2}" "0x${h:2:2}" "0x${h:4:2}"; }
-fg() { printf '\033[38;2;%sm' "$(rgb "$1")"; }
-bg() { printf '\033[48;2;%sm' "$(rgb "$1")"; }
+fg() { local h=${1#\#}; printf '\033[38;2;%d;%d;%dm' "0x${h:0:2}" "0x${h:2:2}" "0x${h:4:2}"; }
+bg() { local h=${1#\#}; printf '\033[48;2;%d;%d;%dm' "0x${h:0:2}" "0x${h:2:2}" "0x${h:4:2}"; }
+esc() { local h=${2#\#}; printf -v "$1" '\033[%s;2;%d;%d;%dm' "$3" "0x${h:0:2}" "0x${h:2:2}" "0x${h:4:2}"; }   # esc VAR '#hex' 38|48: no fork
 mix() { local a=${1#\#} b=${2#\#} p=$3 i x y o=""; for i in 0 2 4; do x=$((16#${a:$i:2})); y=$((16#${b:$i:2})); o="$o$(printf '%02x' $(( (x*p + y*(100-p)) / 100 )))"; done; printf '#%s' "$o"; }
 link() { [ -n "$1" ] && printf '\033]8;;%s\033\\%s\033]8;;\033\\' "$1" "$2" || printf '%s' "$2"; }   # OSC 8 hyperlink
 vislen() { printf '%s' "$1" | sed -e $'s/\033\\]8;;[^\033]*\033\\\\//g' -e $'s/\033\\[[0-9;]*m//g' | wc -m; }
@@ -1604,7 +1605,7 @@ human() { awk -v n="${1:-0}" 'BEGIN{ if (n>=1000000) printf "%.1fM", n/1000000; 
 until_ts() { # epoch s/ms or ISO-8601 -> "2h10m"
   local t=$1 s; [ -z "$t" ] && return
   case "$t" in *[!0-9.]*) s=$(date -d "$t" +%s 2>/dev/null) || return ;; *) s=${t%.*}; [ ${#s} -gt 11 ] && s=$((s / 1000)) ;; esac
-  s=$((s - $(date +%s))); [ $s -le 0 ] && return
+  s=$((s - NOW)); [ $s -le 0 ] && return
   if [ $s -ge 86400 ]; then printf '%dd%dh' $((s/86400)) $((s%86400/3600)); elif [ $s -ge 3600 ]; then printf '%dh%02dm' $((s/3600)) $((s%3600/60)); else printf '%dm' $(( (s+59)/60 )); fi
 }
 
@@ -1624,7 +1625,7 @@ BUDW=0; [ "$BUDDY" = 1 ] && [ "$BUDPOS" = side ] && BUDW=17   # 9-cell Clawd + 6
 dir=${DIR/#$HOME/\~}; base=${dir##*/}; parent=${dir%/*}; parent=${parent##*/}
 if [ "$dir" != "$base" ] && [ -n "$parent" ]; then short="$parent/$base"; else short="$dir"; fi
 mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || echo 0; }
-NOW=$(date +%s)
+NOW=""; printf -v NOW '%(%s)T' -1 2>/dev/null; [ "$NOW" -gt 0 ] 2>/dev/null || NOW=$(date +%s)   # bash ≥4.2 reads the clock without a fork
 gkey=$(printf '%s' "$DIR" | cksum | cut -d' ' -f1); gcf="$GCACHE/git-$gkey"
 if [ -f "$gcf" ] && [ $(( NOW - $(mtime "$gcf") )) -lt 3 ]; then . "$gcf"
 else
@@ -1823,25 +1824,42 @@ case "$MODE" in
             k='#a8a8a8'; [ $((t % 5)) = 0 ] && k='#ffffff'                           # the blade catches the light
             deco2="$(fg '#7a4a2a')▪$(fg "$k")━$R"
             [ -z "$lbl" ] && lbl="$(fg "$RED")· · · behind you$R" ;;
-  doomsday) MET=$(fg '#8a96a3'); CAPE=$(fg '#2f7a44')
-            if [ $idling = 1 ]; then x=$(( TRACK / 2 )); mv=0; c1=$EYES; c2=$ARMS; c3=$FEET; deco=""   # stands still, menacing
-              [ $((t % 10)) -ge 7 ] && { c1=$RUP1; c2=$RUP2; }                        # raises the gauntlet
+  doomsday) esc MET '#8a96a3' 38; esc CAPE '#2f7a44' 38; esc GOLD '#d4a017' 38; esc YEL '#fff6a0' 38
+            snap=0
+            if [ $idling = 1 ]; then x=$(( TRACK / 2 )); mv=0; c1=$EYES; c2=$ARMS; deco=""   # stands still, menacing
+              case $((t % 10)) in 7|8) c1=$RUP1; c2=$RUP2 ;; 9) c1=$RUP1; c2=$RUP2; snap=1 ;; esac   # raises the gauntlet… snap
             fi
-            c1=${c1//$O/$MET}; c2=${c2//$O/$MET}; c3=${c3//$O/$MET}                   # armour
-            c2=${c2//▝▜/${CAPE}▝▜${MET}}; c2=${c2//▛▘/${CAPE}▛▘${MET}}               # cape over his shoulders
-            set -- '#ff4d4d' '#4d7cff' '#ffd700' '#b84dff' '#4dff88' '#ff9f1c'; shift $(( t % 6 ))   # its stones glow in turn
-            deco2="$(fg '#d4a017')▰$(fg "$1")▪$R"
-            case $((t % 9)) in 0|2) deco=" $(fg '#fff6a0')ϟ$R"; dw=2 ;; esac           # thunder
-            [ -z "$lbl" ] && lbl="$(fg '#b84dff')ϟ kneel$R" ;;
-  dune)     SND='#c2a26b'
-            if [ $idling = 1 ]; then c1=$EYES; c2=$ARMS; walk "$t"; deco=""           # trekking across the dunes
-              case $(( t % 20 )) in                                                    # something big surfaces behind him
-                14|19) deco=" $(fg "$SND")▁▁ $R" ;; 15|18) deco=" $(fg "$SND")▟▙ $R" ;;
-                16|17) deco=" $(fg "$SND")▟$(fg '#f2c4a0')█$(fg "$SND")▙$R" ;;
-              esac; dw=4
+            c1=${c1//$O/$MET}; c2=${c2//$O/$MET}                                       # armour
+            c1=${c1//▐▛/$CAPE▐$MET▛}; c1=${c1//▜▌/▜$CAPE▌$MET}; c1=${c1//▙▌/$GOLD▙▌$MET}   # hood · golden fist
+            e='#ff2a2a'; [ $((t % 2)) = 1 ] && e='#9a0000'; esc EYE "$e" 48             # eyes smoulder
+            c1=${c1//▛/$EYE▛$R$MET}; c1=${c1//▜/$EYE▜$R$MET}
+            c2=${c2//▝▜/$CAPE▝▜$MET}; c2=${c2//▛▘/$CAPE▛▘$MET}                         # cape over his shoulders…
+            legs=${c3#"$O"}; legs=${legs%"$R"}; legs=${legs:1:7}                       # whatever his feet are doing…
+            if [ $((t % 2)) = 0 ]; then c3="$CAPE▐$MET$legs$CAPE▌$R"; else c3="$CAPE▗$MET$legs$CAPE▖$R"; fi   # …the cape's hem flutters
+            set -- '#ff4d4d' '#4d7cff' '#ffd700' '#b84dff' '#4dff88' '#ff9f1c'; shift $(( t % 6 )); esc STONE "$1" 38   # stones glow in turn
+            if [ "$c2" = "${c2/▛▘/}" ]; then                                            # fist raised: the stones sparkle up top
+              deco=" $STONE✦$R"; dw=2; [ $snap = 1 ] && { deco=" $GOLD✧$STONE✦$R"; dw=3; }
+            else deco2="$GOLD▰$STONE▪$R"
+              case $((t % 9)) in 0|2) deco=" $YEL$Bϟ$R"; dw=2 ;; esac                   # thunder
             fi
-            BLU="$(fg '#d77757')$(bg '#3b82f6')"; c1=${c1//▛/${BLU}▛${R}${O}}; c1=${c1//▜/${BLU}▜${R}${O}}   # blue-in-blue eyes
-            [ -z "$lbl" ] && lbl="$(fg "$SND")≈ deep desert$R" ;;
+            [ -z "$lbl" ] && lbl="$(fg '#b84dff')ϟ kneel$R"
+            [ $snap = 1 ] && [ $idling = 1 ] && lbl="$GOLD$B✧ *snap*$R" ;;
+  dune)     esc SNDC '#c2a26b' 38; esc RIP '#e6cd94' 38; esc WRM '#9c6b3f' 38; esc MOU '#2b1d12' 48
+            esc TTH '#f1e3c6' 38; esc SPI '#5aa0ff' 38; esc BLU '#3b82f6' 48
+            worm=""
+            if [ $idling = 1 ]; then p=$(( t % 20 )); c2=$ARMS; c3=$FEET
+              if [ $p -lt 12 ]; then                                                   # sandwalk: out and back, off the beat
+                x=$(( p <= 6 ? p : 12 - p )); [ $x -gt $TRACK ] && x=$TRACK; mv=1; [ $p -ge 6 ] && mv=-1
+                [ $(( t * 5 / 3 % 2 )) = 1 ] && c3=$STEP
+                if [ $mv = 1 ]; then c1=$LOOKR; else c1=$LOOKL; fi
+                [ $((t % 4)) = 1 ] && { deco=" $SPI·$R"; dw=2; }                       # spice glinting in the air
+              else x=0; mv=0; worm=$p; c1=$LOOKR                                        # worm sign: he freezes and stares
+                case $p in 15|16|17) c1=$UP1; c2=$UP2 ;; esac                           # …then throws his hands up
+              fi
+            fi
+            c1=${c1//▛/$BLU▛$R$O}; c1=${c1//▜/$BLU▜$R$O}                               # blue-in-blue eyes
+            [ -z "$lbl" ] && lbl="$SNDC≈ deep desert$R"
+            case $worm in 13|14|15|16|17|18) lbl="$RIP$B≈ worm sign!$R" ;; esac ;;
   # explicit: no & in the censor text, bash 5.2 swaps & in ${x//a/b} for the matched text
   explicit) GX5='#@$%!'; GX3='#@!'; CNS="$(fg '#ffffff')$(bg '#000000')"
             c2=${c2//█████/${CNS}${GX5}${R}${O}}; c2=${c2//███/${CNS}${GX3}${R}${O}}  # naked, so: censor bar
@@ -1870,12 +1888,23 @@ L=$(printf '%*s' "$x" ''); Rp=$(printf '%*s' $((TRACK - x)) ''); LF=$L; RF=$Rp  
 D="$(fg "$MUTED")∙$R"                                     # dust kicked up behind him
 [ $mv = 1 ] && [ $x -gt 0 ] && LF="${L% }$D"
 [ $mv = -1 ] && [ $x -lt $TRACK ] && RF="$D${Rp% }"
-if [ "$MODE" = dune ]; then   # dunes drift past under his feet
-  sand() { local i=$1 n=$2 o=""; while [ "$n" -gt 0 ]; do case $(( (i + t) % 7 )) in 0|1) o="${o}▁" ;; 2|6) o="${o}▂" ;; 3|5) o="${o}▃" ;; *) o="${o}▄" ;; esac; i=$((i + 1)); n=$((n - 1)); done; printf '%s' "$(fg "$SND")${o}$R"; }
-  LF=$(sand 0 "$x"); RF=$(sand $((x + 9)) $((TRACK - x)))
+if [ "$MODE" = dune ]; then   # dunes drift past under his feet (built in place: no subshells)
+  sand() { local i=$1 n=$2 o=""; while [ "$n" -gt 0 ]; do case $(( (i + t) % 7 )) in 0|1) o="${o}▁" ;; 2|6) o="${o}▂" ;; 3|5) o="${o}▃" ;; *) o="${o}▄" ;; esac; i=$((i + 1)); n=$((n - 1)); done; REPLY="$SNDC$o$R"; }
+  sand 0 "$x"; LF=$REPLY; sand $((x + 9)) $((TRACK - x)); RF=$REPLY
+  if [ -n "$worm" ]; then   # 1 cell of sand, then the worm (5 cells wide), then sand again
+    mid=""; case $worm in
+      12|19) mid="$RIP▁▂▄▂▁" ;;                                      # ripples
+      13)    mid="$RIP▂▄▆▄▂" ;;                                      # a mound
+      14|18) mid="$WRM▟███▙"; deco2=" $WRM ▗▄▖ $R"; dw2=6 ;;         # it breaks the surface / sinks back
+      *)     m=▀▀▀; [ $worm = 16 ] && m=▄▄▄                            # up, three rows tall, mouth chomping
+             mid="$WRM█████"; deco2=" $WRM█$TTH$MOU$m$R$WRM█$R"; dw2=6; deco=" $WRM▗▄▄▄▖$R"; dw=6 ;;
+    esac
+    sand $((x + 9)) 1; RF=$REPLY$mid$R; sand $((x + 15)) $((TRACK - x - 6)); RF=$RF$REPLY
+  fi
+
 fi
 H=$Rp; [ -n "$deco" ] && [ $((TRACK - x)) -ge $dw ] && H="$deco${Rp:dw}"   # ♥ / z / smoke beside his head
-A=$Rp; [ -n "$deco2" ] && [ $((TRACK - x)) -ge 2 ] && A="$deco2${Rp:2}"   # cigarette in his hand
+A=$Rp; [ -n "$deco2" ] && [ $((TRACK - x)) -ge ${dw2:-2} ] && A="$deco2${Rp:${dw2:-2}}"   # cigarette in his hand
 if [ "$BUDPOS" = side ]; then
   l3="$lbl"; [ -n "$lim" ] && l3="$l3${l3:+  $(fg "$SURFACE2")│$R  }$lim"
   printf '%s  %s\n%s  %s\n%s  %s%s' "$R$L$c1$H" "$l1" "$R$L$c2$A" "$l2" "$R$LF$c3$RF" "$l3" "$(hudlines)"

@@ -40,8 +40,8 @@ glowup uninstall                # remove glowup's changes (backups kept)
   - **beer** — a foamy mug, sips, rosy cheeks, bubbles
   - **rapper** — gold chain, bobs to the beat with ♪ notes, mic drop when Claude is done
   - **killer** — hockey mask, a knife that catches the light, a slow stalk
-  - **doomsday** — armour and a cape, a gauntlet whose stones glow in turn, thunder
-  - **dune** — blue-in-blue eyes, dunes drifting under his feet, something big surfacing behind him
+  - **doomsday** — armour, a green hood and fluttering cape, smouldering red eyes, thunder, and a golden gauntlet whose stones glow in turn — raised, sparkling… *snap*
+  - **dune** — blue-in-blue eyes, a sandwalk without rhythm over drifting dunes, spice in the air, and a sandworm that ripples, breaks the surface and rises three rows tall, jaws chomping, while he throws his hands up
   - **explicit** — naked behind a `#@$%!` censor bar, swears, uncensored spinner verbs (off unless you enable it)
 
   <table>
