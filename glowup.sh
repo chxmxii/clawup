@@ -19,7 +19,7 @@
 
 set -u
 
-VERSION="2.14.3"
+VERSION="2.15.0"
 THEMES="catppuccin-mocha catppuccin-latte tokyo-night dracula gruvbox nord rose-pine rose-pine-dawn kanagawa synthwave everforest one-dark solarized-dark ayu-mirage github-dark monokai-pro"
 DEFAULT_THEME="catppuccin-mocha"
 TOOL_GROUPS_ALL="core cli dev cloud net gui"
@@ -27,6 +27,7 @@ TOOL_GROUPS_ALL="core cli dev cloud net gui"
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 GDIR="$CFG/glowup"
 STATE="$GDIR/state"
+PROMPT_FILE="$GDIR/prompt"   # "minimal" → one-line starship prompt (glowup prompt)
 BK="$GDIR/backups"
 TS="$(date +%Y%m%d-%H%M%S)"
 BIN="$HOME/.local/bin"
@@ -1222,6 +1223,39 @@ EOF
   tpl=${tpl//@CLOCK@/$I_CLOCK}; tpl=${tpl//@APPLE@/$I_APPLE}; tpl=${tpl//@LINUX@/$I_LINUX}
   tpl=${tpl//@FEDORA@/${I_FEDORA:-$I_LINUX}}; tpl=${tpl//@K8S@/$I_K8S}; tpl=${tpl//@AWS@/$I_AWS}; tpl=${tpl//@TF@/$I_TF}
   tpl=${tpl//@OS_DISABLED@/$OS_DISABLED}
+  if [ "$(cat "$PROMPT_FILE" 2>/dev/null)" = minimal ]; then   # glowup prompt minimal: one plain line
+    IFS= read -r -d '' tpl <<'EOF'
+"$schema" = 'https://starship.rs/config-schema.json'
+# managed by glowup — glowup prompt powerline | minimal
+add_newline = false
+command_timeout = 800
+palette = "glowup"
+format = "$directory$git_branch$git_status$character"
+
+[directory]
+style = "bold fg:c1"
+format = "[$path]($style) "
+truncation_length = 3
+truncation_symbol = "…/"
+truncate_to_repo = false
+read_only = " ro"
+
+[git_branch]
+style = "fg:c2"
+format = "[$branch]($style) "
+
+[git_status]
+style = "fg:yellow"
+format = "([$all_status$ahead_behind]($style) )"
+
+[character]
+success_symbol = '[❯](bold fg:green)'
+error_symbol = '[❯](bold fg:red)'
+vimcmd_symbol = '[❮](bold fg:green)'
+
+[palettes.glowup]
+EOF
+  fi
   backup "$STARSHIP_TOML"
   {
     printf '%s' "$tpl"
@@ -1978,6 +2012,18 @@ cmd_mode() {
   else ok "Clawd modes off"; fi
 }
 
+# glowup prompt [powerline|minimal] — the starship prompt style
+cmd_prompt() {
+  case "${1:-}" in
+    minimal) mkdir -p "$GDIR"; printf 'minimal\n' > "$PROMPT_FILE" ;;
+    powerline) rm -f "$PROMPT_FILE" ;;
+    "") say "Prompt: $( [ "$(cat "$PROMPT_FILE" 2>/dev/null)" = minimal ] && echo minimal || echo powerline )  ${CD}(glowup prompt powerline|minimal)${C0}"; return 0 ;;
+    *) err "unknown prompt style '$1' — powerline or minimal"; return 1 ;;
+  esac
+  load_theme "${THEME:-$DEFAULT_THEME}" || return 1; set_glyphs; write_starship
+  ok "prompt → $1 ${CD}(open a new shell)${C0}"
+}
+
 claude_settings() { # claude_settings apply|remove
   mkdir -p "$CLAUDE_DIR"
   [ "$1" = remove ] && [ ! -f "$CLAUDE_SETTINGS" ] && return 0
@@ -2342,6 +2388,7 @@ usage:
                                  voltage, royal, crunch, xody) — pick them in /theme
   glowup buddy [top|side|off|on] Clawd on top of / beside the Claude Code status line
   glowup mode [NAME…|all|off]    Clawd modes, rotating every 5 min: $MODES_ALL
+  glowup prompt [minimal|powerline]  starship prompt: one plain line, or the powerline blocks
   glowup doctor                  check your setup
   glowup uninstall [-y]          remove glowup's changes (keeps installed tools)
 
@@ -2364,6 +2411,7 @@ case "${1:-}" in
   -v|--version) echo "glowup $VERSION" ;;
   plugins) install_claude_plugins ;;
   mode|modes) shift; cmd_mode "$@" ;;
+  prompt) cmd_prompt "${2:-}" ;;
   claude) cmd_claude_theme "${2:-}" ;;
   buddy) case "${2:-}" in
            off) mkdir -p "$GDIR"; : > "$GDIR/buddy-off"; ok "Clawd is off (glowup buddy on to bring him back)" ;;
