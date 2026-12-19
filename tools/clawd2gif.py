@@ -5,7 +5,7 @@
     python3 tools/clawd2gif.py beer dune    # only these (names as in docs/clawd/, mode GIFs without "mode-")
     CLAWD_FONT=/path/to/mono.ttf python3 tools/clawd2gif.py   # another font (default: Adwaita Mono)
 
-Runs the status line that glowup.sh writes, with a fake clock, one frame per second,
+Runs the status line that clawup.sh writes, with a fake clock, one frame per second,
 and draws block glyphs as exact rectangles so the sprite looks the same as in a terminal.
 """
 import json, os, re, subprocess, sys, tempfile
@@ -24,16 +24,16 @@ T0 = 1_800_000_000 - 1_800_000_000 % 60  # any minute boundary
 
 
 def statusline():
-    src = open(os.path.join(ROOT, "glowup.sh"), encoding="utf-8").read()
+    src = open(os.path.join(ROOT, "clawup.sh"), encoding="utf-8").read()
     body = re.search(r"write_statusline\(\) \{.*?<<'EOF'\n(.*?)\nEOF\n", src, re.S).group(1)
     return body.replace("t=$NOW", "t=${FT:-$NOW}")   # fake clock
 
 
 def frames(script, tmp, state, ts, age=None, extra=None, mode=None):
     """ANSI rows of Clawd (top mode) at each fake time in ts; age = seconds since the state was set."""
-    cache = os.path.join(tmp, "cache", "glowup", "claude"); os.makedirs(cache, exist_ok=True)
+    cache = os.path.join(tmp, "cache", "clawup", "claude"); os.makedirs(cache, exist_ok=True)
     f = os.path.join(cache, SID)
-    modes = os.path.join(tmp, "cfg", "glowup", "modes"); os.makedirs(os.path.dirname(modes), exist_ok=True)
+    modes = os.path.join(tmp, "cfg", "clawup", "modes"); os.makedirs(os.path.dirname(modes), exist_ok=True)
     if mode: open(modes, "w").write(mode + "\n")
     elif os.path.exists(modes): os.remove(modes)
     out = []
@@ -99,7 +99,7 @@ def main():
             "recharge": ("done", r(T0, 8), 60, {"context_window": {"used_percentage": 93}}),
             "dead": ("done", r(T0, 8), 60, {"rate_limits": {"five_hour": {"used_percentage": 100}}}),
         }
-        modes = {   # glowup mode NAME, plain idle (no task yet, so the mode's own label shows): long enough to show each mode's whole routine
+        modes = {   # cup mode NAME, plain idle (no task yet, so the mode's own label shows): long enough to show each mode's whole routine
             "beer": r(T0, 8), "rapper": r(T0, 8), "killer": r(T0, 12),
             "doomsday": r(T0, 10), "dune": r(T0, 20), "explicit": r(T0, 12),
         }

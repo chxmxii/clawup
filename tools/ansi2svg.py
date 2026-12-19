@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render `glowup preview` output (truecolor ANSI) into README-ready SVG screenshots.
+"""Render `cup preview` output (truecolor ANSI) into README-ready SVG screenshots.
 
     python3 tools/ansi2svg.py            # writes docs/hero.svg and docs/themes.svg
 
@@ -10,7 +10,7 @@ other private-use icons are swapped for plain Unicode look-alikes.
 import html, os, re, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCRIPT = os.path.join(ROOT, "glowup.sh")
+SCRIPT = os.path.join(ROOT, "clawup.sh")
 OUT = os.path.join(ROOT, "docs")
 CW, LH, FS = 8.6, 20, 14.2          # cell width, line height, font size (px)
 FONT = "'JetBrains Mono','SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace"
@@ -104,7 +104,7 @@ def window(x, y, w, h, bg, border, title, title_fg):
 
 
 def preview(theme):
-    env = dict(os.environ, HOME=tempfile.mkdtemp(prefix="glowup-shot-"), XDG_CONFIG_HOME="")
+    env = dict(os.environ, HOME=tempfile.mkdtemp(prefix="clawup-shot-"), XDG_CONFIG_HOME="")
     env.pop("XDG_CONFIG_HOME")
     raw = subprocess.run(["bash", SCRIPT, "preview", theme], capture_output=True, text=True, env=env).stdout
     return raw.split("\n")
@@ -134,7 +134,7 @@ def hero(theme="rose-pine"):
     while lines and not lines[-1].strip(): lines.pop()
     cols = max(len(SGR.sub("", OSC.sub("", l))) for l in lines)
     w, h = int(cols * CW + 64), int(len(lines) * LH + 74)
-    body = window(8, 8, w - 16, h - 16, p["BG"], p["SURFACE2"], f"glowup · {p['LABEL']}", p["MUTED"])
+    body = window(8, 8, w - 16, h - 16, p["BG"], p["SURFACE2"], f"clawup · {p['LABEL']}", p["MUTED"])
     body += render_lines(lines, 30, 46, p["FG"])
     return svg(w, h, body)
 

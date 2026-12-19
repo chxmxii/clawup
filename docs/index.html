@@ -3,18 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>glowup: theme your whole terminal with one command</title>
+<title>clawup: theme your whole terminal with one command</title>
 <meta name="description" content="One script that themes your shell, prompt, tmux, git and Claude Code together. Sixteen palettes, an animated status-line mascot, a prompt builder and a fetch.">
-<meta property="og:title" content="glowup">
+<meta property="og:title" content="clawup">
 <meta property="og:description" content="Theme your whole terminal with one command.">
-<meta property="og:image" content="https://chxmxii.github.io/glowup/clawd/reel.gif">
+<meta property="og:image" content="https://chxmxii.github.io/clawup/clawd/reel.gif">
 <meta name="theme-color" content="#121218">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text x='0' y='13' font-size='14' fill='%23d77757'>✦</text></svg>">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5/index.css">
+<link rel="preload" as="font" type="font/woff2" href="fonts/JetBrainsMono-Regular.woff2" crossorigin>
 <style>
   /* Everything is text on a character grid. Line height is JetBrains Mono's own (1.32),
      so block and box-drawing characters touch across lines like they do in a terminal. */
+  /* the full JetBrains Mono: box drawing and block characters included, so nothing falls back to another font */
+  @font-face { font-family: "JBM"; src: url("fonts/JetBrainsMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "JBM"; src: url("fonts/JetBrainsMono-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
   :root {
     --bg: #121218; --fg: #dcd7ba; --soft: #a9a594; --muted: #6f6d66; --dim: #3a3a46;
     --accent: #d77757;
@@ -22,7 +24,7 @@
   }
   * { box-sizing: border-box; }
   html { background: var(--bg); color: var(--fg); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  body { margin: 0; font: 400 var(--fs)/var(--lh) "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  body { margin: 0; font: 400 var(--fs)/var(--lh) "JBM", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
          font-variant-ligatures: none; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
   pre { margin: 0; font: inherit; white-space: pre; }
   p { margin: 0; }
@@ -58,6 +60,10 @@
   .hero { padding: calc(var(--row) * 3) 0 var(--row); }
   .logo { font-size: min(var(--fs), calc((100vw - 4ch) / 56 / .6)); line-height: var(--lh); color: var(--accent); }
   .logo .sh { color: #6b3a2b; }
+  .brandmark { display: flex; align-items: flex-end; gap: 4ch; flex-wrap: wrap; }
+  .mark { font-size: min(17px, calc((100vw - 4ch) / 30 / .6)); line-height: calc(var(--lh) * 1em - 1px); letter-spacing: -.5px; }
+  .gif { display: block; max-width: 100%; height: auto; image-rendering: pixelated; }
+  .gif.big { width: 752px; }
   .logo { letter-spacing: -1px !important; }
   .logo, .sprite { letter-spacing: -.5px; line-height: calc(var(--lh) * 1em - 1px); }   /* block glyphs overlap by a hair: no seams */
   .tag { margin-top: var(--row); font-size: 1.3em; min-height: 1.32em; }
@@ -155,38 +161,41 @@
 
 <header>
   <div class="col">
-    <a href="#top" class="b"><span class="a">✦</span> glowup</a>
+    <a href="#top" class="b"><span class="a">✦</span> clawup</a>
     <nav aria-label="Sections">
       <a class="lnk opt" href="#clawd">clawd</a>
       <a class="lnk opt" href="#themes">themes</a>
       <a class="lnk opt" href="#shell">shell</a>
-      <a class="lnk" href="https://github.com/chxmxii/glowup">github ↗</a>
+      <a class="lnk" href="https://github.com/chxmxii/clawup">github ↗</a>
     </nav>
   </div>
 </header>
 
 <main id="top">
   <div class="hero col">
-    <pre class="logo" role="img" aria-label="glowup">
- ██████╗ ██╗      ██████╗ ██╗    ██╗██╗   ██╗██████╗
-██╔════╝ ██║     ██╔═══██╗██║    ██║██║   ██║██╔══██╗
-██║  ███╗██║     ██║   ██║██║ █╗ ██║██║   ██║██████╔╝
-██║   ██║██║     ██║   ██║██║███╗██║██║   ██║██╔═══╝
-╚██████╔╝███████╗╚██████╔╝╚███╔███╔╝╚██████╔╝██║
- ╚═════╝ ╚══════╝ ╚═════╝  ╚══╝╚══╝  ╚═════╝ ╚═╝</pre>
+    <div class="brandmark">
+      <pre class="mark" id="mark" role="img" aria-label="A claw holding a steaming cup"></pre>
+      <pre class="logo" role="img" aria-label="clawup">
+ ██████╗██╗      █████╗ ██╗    ██╗██╗   ██╗██████╗
+██╔════╝██║     ██╔══██╗██║    ██║██║   ██║██╔══██╗
+██║     ██║     ███████║██║ █╗ ██║██║   ██║██████╔╝
+██║     ██║     ██╔══██║██║███╗██║██║   ██║██╔═══╝
+╚██████╗███████╗██║  ██║╚███╔███╔╝╚██████╔╝██║
+ ╚═════╝╚══════╝╚═╝  ╚═╝ ╚══╝╚══╝  ╚═════╝ ╚═╝</pre>
+    </div>
     <p class="tag"><span class="a">❯ </span><span id="tag" data-text="theme your whole terminal with one command."></span><span class="cursor">█</span></p>
     <p class="sub">Shell, prompt, tmux, git and Claude Code switch palettes together. Sixteen themes, and your old configs are backed up first.</p>
 
     <div class="box install" data-title="install">
       <div class="in">
-        <code><span class="a">$</span> curl -fsSL chxmxii.github.io/glowup/install.sh <span class="m">|</span> bash</code>
-        <button class="copy" type="button" data-copy="curl -fsSL https://chxmxii.github.io/glowup/install.sh | bash">copy</button>
+        <code><span class="a">$</span> curl -fsSL chxmxii.github.io/clawup/install.sh <span class="m">|</span> bash</code>
+        <button class="copy" type="button" data-copy="curl -fsSL https://chxmxii.github.io/clawup/install.sh | bash">copy</button>
       </div>
     </div>
-    <p class="hint">linux, macos and wsl. read it first: <a href="install.sh">install.sh</a> or <a href="https://github.com/chxmxii/glowup">the repo</a></p>
+    <p class="hint">linux, macos and wsl. read it first: <a href="install.sh">install.sh</a> or <a href="https://github.com/chxmxii/clawup">the repo</a></p>
 
     <div class="box status" data-title="claude code status line">
-      <div class="in"><pre class="sprite" id="hero-clawd" role="img" aria-label="Clawd marching on the status line"></pre></div>
+      <div class="in"><img class="gif" src="clawd/working.gif" width="376" height="78" alt="Clawd marching on the Claude Code status line"></div>
     </div>
   </div>
 
@@ -197,7 +206,7 @@
       <div class="in">
         <div class="tabs" role="tablist" id="states"><span class="m">state</span></div>
         <div class="tabs" role="tablist" id="moods"><span class="m">mood</span></div>
-        <pre class="sprite gap" id="stage" role="img" aria-label="Clawd"></pre>
+        <img class="gif big gap" id="stage" src="clawd/working.gif" width="376" height="78" alt="Clawd">
         <p class="cap" id="cap" aria-live="polite"></p>
       </div>
     </div>
@@ -205,10 +214,10 @@
 
   <section id="themes" class="col">
     <h2 class="reveal"><span class="h">#</span> Sixteen palettes. One switch.</h2>
-    <p class="sub reveal">Pick one to see glowup's own preview in it. Pick it again to copy the command.</p>
+    <p class="sub reveal">Pick one to see clawup's own preview in it. Pick it again to copy the command.</p>
     <div class="themes gap reveal">
       <div class="tlist" id="tlist" role="listbox" aria-label="Themes"></div>
-      <div class="box pvwrap" data-title="glowup preview" id="pvbox">
+      <div class="box pvwrap" data-title="cup preview" id="pvbox">
         <div class="in">
           <p class="cmdline"><span class="a">❯ </span><span id="pvcmd"></span><span class="cursor">█</span></p>
           <pre class="pv" id="pv"></pre>
@@ -221,10 +230,10 @@
     <h2 class="reveal"><span class="h">#</span> A shell that looks like yours.</h2>
     <p class="sub reveal">Design a prompt with a live preview, then show it off beside your distro's logo.</p>
     <div class="duo gap">
-      <div class="box prompts reveal" data-title="glowup customize build">
+      <div class="box prompts reveal" data-title="cup customize build">
         <div class="in" id="prompts"></div>
       </div>
-      <div class="box reveal" data-title="glowup fetch">
+      <div class="box reveal" data-title="cup fetch">
         <div class="in">
           <div class="fetch"><pre class="logo2" id="flogo" role="img" aria-label="The Fedora logo"></pre><pre class="info" id="finfo"></pre></div>
           <div class="tabs ctl" id="fctl"><span class="m">--animate</span></div>
@@ -235,28 +244,28 @@
 
   <section id="commands" class="col">
     <h2 class="reveal"><span class="h">#</span> Everything is one command away.</h2>
-    <p class="sub reveal">Or open the menu: <span class="a">glowup customize</span></p>
-    <div class="box gap reveal" data-title="glowup --help">
+    <p class="sub reveal">Or open the menu: <span class="a">cup customize</span></p>
+    <div class="box gap reveal" data-title="cup --help">
       <div class="in cmds">
         <div>
           <div class="grp"><div class="g">look</div>
-            <div class="ld"><span>glowup theme [name|random]</span><span class="d"></span><span class="w">switch everywhere</span></div>
-            <div class="ld"><span>glowup prompt minimal</span><span class="d"></span><span class="w">one quiet line</span></div>
-            <div class="ld"><span>glowup customize build</span><span class="d"></span><span class="w">design a prompt</span></div>
-            <div class="ld"><span>glowup fetch --animate spin</span><span class="d"></span><span class="w">logo + system info</span></div>
+            <div class="ld"><span>cup theme [name|random]</span><span class="d"></span><span class="w">switch everywhere</span></div>
+            <div class="ld"><span>cup prompt minimal</span><span class="d"></span><span class="w">one quiet line</span></div>
+            <div class="ld"><span>cup customize build</span><span class="d"></span><span class="w">design a prompt</span></div>
+            <div class="ld"><span>cup fetch --animate spin</span><span class="d"></span><span class="w">logo + system info</span></div>
           </div>
           <div class="grp"><div class="g">setup</div>
-            <div class="ld"><span>glowup tools --check</span><span class="d"></span><span class="w">what's missing</span></div>
-            <div class="ld"><span>glowup doctor</span><span class="d"></span><span class="w">check everything</span></div>
-            <div class="ld"><span>glowup uninstall</span><span class="d"></span><span class="w">restore originals</span></div>
+            <div class="ld"><span>cup tools --check</span><span class="d"></span><span class="w">what's missing</span></div>
+            <div class="ld"><span>cup doctor</span><span class="d"></span><span class="w">check everything</span></div>
+            <div class="ld"><span>cup uninstall</span><span class="d"></span><span class="w">restore originals</span></div>
           </div>
         </div>
         <div>
           <div class="grp"><div class="g">claude code</div>
-            <div class="ld"><span>glowup claude [name]</span><span class="d"></span><span class="w">its theme alone</span></div>
-            <div class="ld"><span>glowup buddy top|side|off</span><span class="d"></span><span class="w">where clawd sits</span></div>
-            <div class="ld"><span>glowup mode [name…|off]</span><span class="d"></span><span class="w">clawd's moods</span></div>
-            <div class="ld"><span>glowup plugins</span><span class="d"></span><span class="w">animated themes</span></div>
+            <div class="ld"><span>cup claude [name]</span><span class="d"></span><span class="w">its theme alone</span></div>
+            <div class="ld"><span>cup buddy top|side|off</span><span class="d"></span><span class="w">where clawd sits</span></div>
+            <div class="ld"><span>cup mode [name…|off]</span><span class="d"></span><span class="w">clawd's moods</span></div>
+            <div class="ld"><span>cup plugins</span><span class="d"></span><span class="w">animated themes</span></div>
           </div>
           <div class="grp"><div class="g">tmux</div>
             <div class="ld"><span>prefix T</span><span class="d"></span><span class="w">theme picker</span></div>
@@ -273,26 +282,26 @@
     <p class="sub reveal">The first run asks for a theme and shows what it will change.</p>
     <div class="box install reveal" data-title="install">
       <div class="in">
-        <code><span class="a">$</span> curl -fsSL chxmxii.github.io/glowup/install.sh <span class="m">|</span> bash</code>
-        <button class="copy" type="button" data-copy="curl -fsSL https://chxmxii.github.io/glowup/install.sh | bash">copy</button>
+        <code><span class="a">$</span> curl -fsSL chxmxii.github.io/clawup/install.sh <span class="m">|</span> bash</code>
+        <button class="copy" type="button" data-copy="curl -fsSL https://chxmxii.github.io/clawup/install.sh | bash">copy</button>
       </div>
     </div>
-    <pre class="sprite reveal" id="end-clawd" style="margin-top:calc(var(--row) * 2)" role="img" aria-label="Clawd waving"></pre>
+    <img class="gif reveal" src="clawd/waiting.gif" width="376" height="78" style="margin-top:calc(var(--row) * 2)" alt="Clawd waving for attention">
   </section>
 </main>
 
 <footer>
   <div class="col"><pre class="rule" aria-hidden="true">──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</pre></div>
   <div class="col">
-    <span>glowup by <a href="https://github.com/chxmxii">chxmxii</a>. not affiliated with Anthropic.</span>
-    <span><a href="https://github.com/chxmxii/glowup">source</a>  <a href="https://github.com/chxmxii/glowup/issues">issues</a></span>
+    <span>clawup by <a href="https://github.com/chxmxii">chxmxii</a>. not affiliated with Anthropic.</span>
+    <span><a href="https://github.com/chxmxii/clawup">source</a>  <a href="https://github.com/chxmxii/clawup/issues">issues</a></span>
   </div>
 </footer>
 
 <script src="data.js"></script>
 <script>
 (() => {
-  const D = window.GLOWUP, $ = s => document.querySelector(s);
+  const D = window.CLAWUP, $ = s => document.querySelector(s);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
@@ -335,7 +344,7 @@
   function size() {
     const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
     cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cx.font = "13px 'JetBrains Mono Variable', ui-monospace, monospace"; cx.textBaseline = "top";
+    cx.font = "13px JBM, ui-monospace, monospace"; cx.textBaseline = "top";
     CW = cx.measureText("0").width; cols = Math.ceil(W / CW); rows = Math.ceil(H / LH);
   }
   function field(t) {
@@ -360,6 +369,48 @@
 
   const vis0 = new Set(), io0 = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? vis0.add(e.target) : vis0.delete(e.target)));
   const vio0 = el => io0.observe(el);
+  // ── brand mark: a claw holding a cup, pixel art drawn with half blocks; the steam drifts ─
+  const ART = [
+    "............................",
+    "............................",
+    "............................",
+    "............................",
+    "............................",
+    "...........wwwwwwwwwwww.....",
+    "...........wccccccccccw.....",
+    "..oooooo...wwwwwwwwwwwwww...",
+    ".oooooooooowwwwwwwwwwww.ww..",
+    "oooo.....oowwwwwwwwwwww..w..",
+    "ooo........wwwwwwwwwwww..w..",
+    "ooo........wwwwwwwwwwww..w..",
+    "oooo.....oowwwwwwwwwwww.ww..",
+    ".ooooooooddwwwwwwwwwwwww....",
+    "..dooooodd..gwwwwwwwwwg.....",
+    "....oooo.....gggggggg.......",
+    "....oooo....................",
+    "....dddd....................",
+  ];
+  const PAL = { o: "#d77757", d: "#a9533a", w: "#dcd7ba", g: "#a9a594", c: "#6b3a2b", s: "#6f6d66" };
+  const mark = $("#mark");
+  function drawMark(t) {
+    const px = ART.map(r => [...r]);
+    [14, 18].forEach((sx, k) => { for (let y = 0; y < 5; y++) {   // two wisps of steam
+      const x = sx + Math.round(Math.sin(t * 2.2 + y * 1.1 + k * 2));
+      if ((y + Math.floor(t * 3) + k) % 5 !== 4) px[y][x] = "s";
+    } });
+    const out = [];
+    for (let y = 0; y < px.length; y += 2) out.push(px[y].map((a, x) => {
+      const b = px[y + 1][x], A = PAL[a], B = PAL[b];
+      if (!A && !B) return [" ", 0, 0, 0];
+      if (A === B) return ["█", A, 0, 0];
+      if (!A) return ["▄", B, 0, 0];
+      return ["▀", A, B || 0, 0];
+    }));
+    paint(mark, out);
+  }
+  drawMark(0);
+  if (!still) { let last = 0; const mk = now => { if (now - last > 120) { drawMark(now / 1000); last = now; } requestAnimationFrame(mk); }; requestAnimationFrame(mk); }
+
   // ── logo: each character its own colour; a highlight sweeps across the columns ────────
   const logo = $(".logo"), SH = "╗╝╚╔═║";
   const L = logo.textContent.replace(/^\n/, "").split("\n");
@@ -393,13 +444,6 @@
 
   // ── frame players: real status-line frames, only while on screen ─────────────────────
   const visible = new Set(), vio = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
-  function player(el, frames, ms = 520) {
-    let i = 0, f = frames; paint(el, f[0]); vio.observe(el);
-    if (!still) setInterval(() => { if (visible.has(el) && !document.hidden) paint(el, f[i = (i + 1) % f.length]); }, ms);
-    return { set(nf) { f = nf; i = 0; paint(el, f[0]); } };
-  }
-  player($("#hero-clawd"), D.clawd.working);
-  player($("#end-clawd"), D.clawd.waiting);
 
   const CAPS = {
     working: "Marching while Claude works. The gait changes every twenty seconds.",
@@ -408,12 +452,12 @@
     smoke: "Smoke break between tasks, shades on.", recharge: "Context past 90%: recharging.",
     dead: "Five-hour limit hit: out cold.",
   };
-  const stage = player($("#stage"), D.clawd.working, 560), cap = $("#cap"), tabs = [];
+  const stage = $("#stage"), cap = $("#cap"), tabs = [];
   const order = [...Object.keys(CAPS), "doomsday", "dune", "killer", "rapper", "beer", "explicit"];
   let k = 0, cycle = 0;
   function pick(name, auto) {
-    stage.set(D.clawd[name]); k = order.indexOf(name);
-    cap.innerHTML = CAPS[name] ? esc(CAPS[name]) : `Mood <span class="a">${name}</span>. Moods rotate every five minutes with <span class="a">glowup mode all</span>.`;
+    stage.src = `clawd/${CAPS[name] ? name : "mode-" + name}.gif`; stage.alt = `Clawd: ${name}`; k = order.indexOf(name); vio.observe(stage);
+    cap.innerHTML = CAPS[name] ? esc(CAPS[name]) : `Mood <span class="a">${name}</span>. Moods rotate every five minutes with <span class="a">cup mode all</span>.`;
     tabs.forEach(t => t.setAttribute("aria-selected", t.dataset.n === name));
     if (!auto) clearInterval(cycle);
   }
@@ -447,7 +491,7 @@
     const th = D.themes[id]; ti = ids.indexOf(id);
     [...list.children].forEach(r => r.setAttribute("aria-selected", r.dataset.id === id));
     pvin.style.background = th.bg; pv.style.color = th.fg;
-    const cmd = `glowup theme ${id}`; clearInterval(typing);
+    const cmd = `cup theme ${id}`; clearInterval(typing);
     if (still) pvcmd.textContent = cmd;
     else { let i = 0; pvcmd.textContent = ""; typing = setInterval(() => { pvcmd.textContent = cmd.slice(0, ++i); if (i >= cmd.length) clearInterval(typing); }, 22); }
     pvcmd.style.color = th.fg;
@@ -460,7 +504,7 @@
     b.innerHTML = `<span class="ptr">❯</span><span class="nm">${esc(id)}</span><span class="sw">${th.swatch.slice(0, 6).map(c => `<span style="color:${c}">█</span>`).join("")}</span>`;
     b.addEventListener("click", async () => {
       if (b.getAttribute("aria-selected") === "true") {
-        if (await copy(`glowup theme ${id}`)) { const n = b.querySelector(".nm"); n.textContent = "copied"; setTimeout(() => n.textContent = id, 1200); }
+        if (await copy(`cup theme ${id}`)) { const n = b.querySelector(".nm"); n.textContent = "copied"; setTimeout(() => n.textContent = id, 1200); }
       } else show(id, true);
     });
     list.append(b);
@@ -476,7 +520,7 @@
   });
   const note = document.createElement("p"); note.className = "m"; note.textContent = "style, segments, name, lines, symbol. empty segments vanish."; pr.append(note);
 
-  // ── fetch: the Fedora logo, animated like glowup fetch --animate ─────────────────────
+  // ── fetch: the Fedora logo, animated like cup fetch --animate ─────────────────────
   const flogo = $("#flogo"), cells = D.fetch.logo.map(l => l.flatMap(([t, fg, bg, b]) => [...t].map(ch => [ch, fg, bg, b])));
   const FW = Math.max(...cells.map(r => r.length)), BL = [" ", 0, 0, 0];
   cells.forEach(r => { while (r.length < FW + 3) r.push(BL); });

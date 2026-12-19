@@ -1,46 +1,46 @@
 #!/usr/bin/env bash
 # ╭──────────────────────────────────────────────────────────────────────────╮
-# │  glowup — rebuild & theme the whole terminal in one go                   │
+# │  clawup — rebuild & theme the whole terminal in one go                   │
 # │                                                                          │
-# │  ./glowup.sh                   interactive: pick a theme and install     │
-# │  glowup install [options]      tools + config + theme                    │
-# │  glowup tools [group…|--check] install the toolchain (Fedora-first)      │
-# │  glowup theme [name|random]    switch theme everywhere (picker if none)  │
-# │  glowup list | preview <n>     list / preview themes                     │
-# │  glowup font                   install JetBrainsMono Nerd Font           │
-# │  glowup doctor                 check what's installed                    │
-# │  glowup uninstall              remove everything glowup added            │
+# │  ./clawup.sh                   interactive: pick a theme and install     │
+# │  cup install [options]      tools + config + theme                    │
+# │  cup tools [group…|--check] install the toolchain (Fedora-first)      │
+# │  cup theme [name|random]    switch theme everywhere (picker if none)  │
+# │  cup list | preview <n>     list / preview themes                     │
+# │  cup font                   install JetBrainsMono Nerd Font           │
+# │  cup doctor                 check what's installed                    │
+# │  cup uninstall              remove everything clawup added            │
 # │                                                                          │
 # │  Themes: Claude Code · tmux · bash · zsh · fish · starship · git/delta · │
 # │          lazygit · btop · fzf · eza · bat · Windows Terminal (WSL)       │
 # ╰──────────────────────────────────────────────────────────────────────────╯
 # Linux and macOS (bash 3.2+). Safe to re-run: every file it touches is backed
-# up to ~/.config/glowup/backups/ and it only edits its own marked blocks.
+# up to ~/.config/clawup/backups/ and it only edits its own marked blocks.
 
 set -u
 
-VERSION="2.18.0"
+VERSION="3.0.0"
 THEMES="catppuccin-mocha catppuccin-latte tokyo-night dracula gruvbox nord rose-pine rose-pine-dawn kanagawa synthwave everforest one-dark solarized-dark ayu-mirage github-dark monokai-pro"
 DEFAULT_THEME="catppuccin-mocha"
 TOOL_GROUPS_ALL="core cli dev cloud net gui"
 
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
-GDIR="$CFG/glowup"
+GDIR="$CFG/clawup"
 STATE="$GDIR/state"
-PROMPT_FILE="$GDIR/prompt"   # "minimal" / "custom" → starship prompt style (glowup prompt, glowup customize build)
-PROMPT_BUILD="$GDIR/prompt-build"   # the answers from glowup customize build
+PROMPT_FILE="$GDIR/prompt"   # "minimal" / "custom" → starship prompt style (cup prompt, cup customize build)
+PROMPT_BUILD="$GDIR/prompt-build"   # the answers from cup customize build
 BK="$GDIR/backups"
 TS="$(date +%Y%m%d-%H%M%S)"
 BIN="$HOME/.local/bin"
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 CLAUDE_SETTINGS="$CLAUDE_DIR/settings.json"
-STATUSLINE="$CLAUDE_DIR/statusline-glowup.sh"
-CLAUDE_HOOK="$CLAUDE_DIR/glowup-hook.sh"
+STATUSLINE="$CLAUDE_DIR/statusline-clawup.sh"
+CLAUDE_HOOK="$CLAUDE_DIR/clawup-hook.sh"
 FISH_DIR="$CFG/fish"
 STARSHIP_TOML="$CFG/starship.toml"
 BASHRC="$HOME/.bashrc"
 ZSHRC="${ZDOTDIR:-$HOME}/.zshrc"
-GLOWUP_GITCONFIG="$GDIR/gitconfig"
+CLAWUP_GITCONFIG="$GDIR/gitconfig"
 LAZYGIT_CFG="$CFG/lazygit/config.yml"
 BTOP_DIR="$CFG/btop"
 
@@ -262,7 +262,7 @@ pick_theme() { # prints chosen theme on stdout
   local choice
   if has fzf && tty_ok; then
     choice=$(printf '%s\n' $THEMES | fzf --ansi --height=90% --layout=reverse --border=rounded \
-      --prompt='theme ❯ ' --header='pick a glowup theme (esc to cancel)' \
+      --prompt='theme ❯ ' --header='pick a cup theme (esc to cancel)' \
       --preview="bash '$SELF' preview {}" --preview-window='right,72%,border-left')
   else
     local i=1 t
@@ -286,20 +286,38 @@ backup() { # keep the very first original + a timestamped copy every run
   return 0
 }
 
-strip_block() { # remove "# >>> glowup >>>" … "# <<< glowup <<<" from file
+strip_block() { # remove "# >>> clawup >>>" … "# <<< clawup <<<" from file
   [ -f "$1" ] || return 0
-  awk '/^# >>> glowup >>>/{skip=1;next} /^# <<< glowup <<</{skip=0;next} !skip' "$1" > "$1.glowup.tmp" && cat "$1.glowup.tmp" > "$1" && rm -f "$1.glowup.tmp"  # cat, not mv: keeps a symlinked rc file a symlink
+  awk '/^# >>> (clawup|glowup) >>>/{skip=1;next} /^# <<< (clawup|glowup) <<</{skip=0;next} !skip' "$1" > "$1.clawup.tmp" && cat "$1.clawup.tmp" > "$1" && rm -f "$1.clawup.tmp"  # cat, not mv: keeps a symlinked rc file a symlink
 }
 
-append_block() { # append_block FILE "body"  — replaces any previous glowup block
+append_block() { # append_block FILE "body"  — replaces any previous clawup block
   local f="$1"
   backup "$f"; strip_block "$f"
   [ -f "$f" ] && [ -s "$f" ] && [ -n "$(tail -c1 "$f")" ] && echo >> "$f"
-  printf '# >>> glowup >>>\n%s\n# <<< glowup <<<\n' "$2" >> "$f"
+  printf '# >>> clawup >>>\n%s\n# <<< clawup <<<\n' "$2" >> "$f"
 }
 
-managed_or_absent() { # ok to (over)write FILE? only if missing or glowup-managed
-  [ ! -e "$1" ] || grep -q 'managed by glowup' "$1" 2>/dev/null
+managed_or_absent() { # ok to (over)write FILE? only if missing or clawup-managed
+  [ ! -e "$1" ] || grep -qE 'managed by (clawup|glowup)' "$1" 2>/dev/null
+}
+
+migrate_glowup() { # clawup used to be glowup (command: glowup): move its config over and clear the old name's leftovers
+  local old="$CFG/glowup" f
+  [ -d "$old" ] || [ -e "$BIN/glowup" ] || [ -e "$CLAUDE_DIR/glowup-hook.sh" ] || return 0
+  if [ -d "$old" ] && [ ! -e "$GDIR" ]; then mv "$old" "$GDIR" && ok "moved $old → $GDIR"; fi
+  for f in "$BASHRC" "$ZSHRC" "$HOME/.tmux.conf" "$CFG/tmux/tmux.conf"; do   # the old "# >>> glowup >>>" blocks source files that moved
+    [ -n "$f" ] && [ -f "$f" ] && grep -q '^# >>> glowup >>>' "$f" && { backup "$f"; strip_block "$f"; }
+  done
+  rm -f "$FISH_DIR/conf.d/glowup.fish" "$CLAUDE_DIR/glowup-hook.sh" "$CLAUDE_DIR/statusline-glowup.sh" "$CLAUDE_DIR"/themes/glowup-*.json \
+        "$BTOP_DIR/themes/glowup.theme" "$BIN/glowup" "$GDIR/glowup.bash" "$GDIR/glowup.zsh"
+  rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/glowup"
+  if has git; then
+    git config --global --get-all include.path 2>/dev/null | grep -F "/glowup/gitconfig" | while IFS= read -r f; do
+      git config --global --fixed-value --unset-all include.path "$f" 2>/dev/null || git config --global --unset-all include.path "$(printf '%s' "$f" | sed 's/[.[\*^$/]/\\&/g')"
+    done
+  fi
+  ok "glowup → clawup: old command and config cleared (the command is now ${CB}cup${C0})"
 }
 
 save_state() {
@@ -321,7 +339,7 @@ TMUX_CONF="$TMUX_CONF"
 WT_PREV_SCHEME="$WT_PREV_SCHEME"
 EOF
   cat > "$GDIR/palette.env" <<EOF
-GLOWUP_THEME='$THEME'
+CLAWUP_THEME='$THEME'
 ICONS='$ICONS'
 MODE='$MODE'
 BG='$BG'
@@ -493,7 +511,7 @@ install_tools() {
   if [ -z "$MISSING_PKGS$MISSING_EXTRAS" ]; then ok "toolchain complete ${CD}($TOOL_GROUPS)${C0}"; return 0; fi
   [ -n "$MISSING_PKGS" ] && say "Missing packages:${CB}$MISSING_PKGS${C0}"
   [ -n "$MISSING_EXTRAS" ] && say "Missing extras:${CB}$MISSING_EXTRAS${C0}"
-  confirm "Install them now?" || { warn "skipped installing tools (run 'glowup tools' later)"; return 0; }
+  confirm "Install them now?" || { warn "skipped installing tools (run 'cup tools' later)"; return 0; }
 
   if [ -n "$MISSING_PKGS" ]; then
     if [ -z "$PM" ]; then warn "no supported package manager — install these yourself:$MISSING_PKGS"
@@ -552,7 +570,7 @@ install_font() {
     else
       warn "In PowerShell run:  ${CB}winget install DEVCOM.JetBrainsMonoNerdFont${C0}"
     fi
-    say "glowup sets it on your Windows Terminal profile automatically."
+    say "clawup sets it on your Windows Terminal profile automatically."
     return 0
   fi
   local url="https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz" dir tmp
@@ -578,7 +596,7 @@ write_tmux() {
   fi
   mkdir -p "$GDIR" "$(dirname "$TMUX_CONF")"
   cat > "$GDIR/tmux.conf" <<EOF
-# ── glowup tmux core (regenerated by glowup; put your own tweaks in $TMUX_CONF) ──
+# ── clawup tmux core (regenerated by clawup; put your own tweaks in $TMUX_CONF) ──
 set -g default-terminal "tmux-256color"
 set -ag terminal-overrides ",xterm-256color:RGB,*-256color:RGB,xterm-kitty:RGB,xterm-ghostty:RGB,alacritty:RGB,wezterm:RGB"
 set-environment -g CLAUDE_CODE_TMUX_TRUECOLOR 1   # Claude Code drops to 256 colours inside tmux without it (Clawd turns pink)
@@ -644,7 +662,7 @@ bind a split-window -h -l 40% -c "#{pane_current_path}" "claude || (echo 'Claude
 bind A new-window -n claude -c "#{pane_current_path}" "claude || (echo 'Claude Code not found'; read x)"
 
 # popups (tmux 3.2+): theme picker, scratch shell, lazygit, btop
-bind T display-popup -E -w 85% -h 80% "$BIN/glowup pick"
+bind T display-popup -E -w 85% -h 80% "$BIN/cup pick"
 bind P display-popup -E -w 80% -h 75% -d "#{pane_current_path}"
 bind g display-popup -E -w 90% -h 90% -d "#{pane_current_path}" "lazygit"
 bind b display-popup -E -w 90% -h 90% "btop"
@@ -656,7 +674,7 @@ EOF
 
   local PFX="#{?client_prefix,$RED,$ACCENT}"
   cat > "$GDIR/tmux-theme.conf" <<EOF
-# glowup tmux theme: $LABEL
+# clawup tmux theme: $LABEL
 set -g status-style "bg=$BG,fg=$FG"
 set -g status-justify left
 set -g status-left-length 40
@@ -691,7 +709,7 @@ EOF
 reload_tmux() {
   has tmux && tmux info >/dev/null 2>&1 || return 0
   tmux source-file "$TMUX_CONF" >/dev/null 2>&1 && tmux refresh-client -S >/dev/null 2>&1
-  tmux display-message "✦ glowup: $LABEL" >/dev/null 2>&1
+  tmux display-message "✦ clawup: $LABEL" >/dev/null 2>&1
   return 0
 }
 
@@ -716,9 +734,9 @@ fzf_opts() {
 write_sh_theme() {
   mkdir -p "$GDIR"
   cat > "$GDIR/bash-theme.bash" <<EOF
-# glowup bash/zsh theme: $LABEL (regenerated by glowup)
-export GLOWUP_THEME='$THEME' GLOWUP_ICONS='$ICONS'
-GLOWUP_ACCENT='$(hexrgb "$ACCENT")' GLOWUP_ACCENT2='$(hexrgb "$ACCENT2")' GLOWUP_FG='$(hexrgb "$FG")' GLOWUP_MUTED='$(hexrgb "$MUTED")'
+# clawup bash/zsh theme: $LABEL (regenerated by clawup)
+export CLAWUP_THEME='$THEME' CLAWUP_ICONS='$ICONS'
+CLAWUP_ACCENT='$(hexrgb "$ACCENT")' CLAWUP_ACCENT2='$(hexrgb "$ACCENT2")' CLAWUP_FG='$(hexrgb "$FG")' CLAWUP_MUTED='$(hexrgb "$MUTED")'
 export BAT_THEME='$BAT'
 export EZA_COLORS='$(eza_colors)'
 export FZF_DEFAULT_OPTS="$(fzf_opts)"
@@ -727,53 +745,53 @@ EOF
 
 write_bash() {
   write_sh_theme
-  cat > "$GDIR/glowup.bash" <<'EOF'
-# glowup — managed file (re-created by `glowup install`). Your own tweaks go
-# in ~/.bashrc *below* the glowup block so they win.
+  cat > "$GDIR/clawup.bash" <<'EOF'
+# clawup — managed file (re-created by `cup install`). Your own tweaks go
+# in ~/.bashrc *below* the clawup block so they win.
 case $- in *i*) ;; *) return 0 ;; esac
 
-__glowup_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/glowup"
-__glowup_has() { command -v "$1" >/dev/null 2>&1; }
-__glowup_path() { case ":$PATH:" in *":$1:"*) ;; *) [ -d "$1" ] && PATH="$1:$PATH" ;; esac; }
+__clawup_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/clawup"
+__clawup_has() { command -v "$1" >/dev/null 2>&1; }
+__clawup_path() { case ":$PATH:" in *":$1:"*) ;; *) [ -d "$1" ] && PATH="$1:$PATH" ;; esac; }
 
 # ── PATH ──
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-__glowup_path /usr/local/go/bin
-__glowup_path "$HOME/go/bin"
-__glowup_path "$HOME/.local/bin"
+__clawup_path /usr/local/go/bin
+__clawup_path "$HOME/go/bin"
+__clawup_path "$HOME/.local/bin"
 export PATH
 
 # ── environment ──
 # Windows Terminal / VS Code do truecolor but don't always say so (delta, bat, btop check this)
 if [ -z "${COLORTERM:-}" ] && { [ -n "${WT_SESSION:-}" ] || [ "${TERM_PROGRAM:-}" = vscode ]; }; then export COLORTERM=truecolor; fi
-if __glowup_has nvim; then export EDITOR=nvim VISUAL=nvim; fi
+if __clawup_has nvim; then export EDITOR=nvim VISUAL=nvim; fi
 export GPG_TTY=$(tty)
 export HISTSIZE=-1 HISTFILESIZE=-1 HISTCONTROL=ignoreboth:erasedups HISTTIMEFORMAT='%F %T  '
 shopt -s histappend checkwinsize cdspell globstar 2>/dev/null
-[ -f "$__glowup_cfg/bash-theme.bash" ] && . "$__glowup_cfg/bash-theme.bash"
-if __glowup_has fd; then
+[ -f "$__clawup_cfg/bash-theme.bash" ] && . "$__clawup_cfg/bash-theme.bash"
+if __clawup_has fd; then
   export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
   export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
   export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
 fi
-__glowup_has bat && export FZF_CTRL_T_OPTS="--preview 'bat -n --color=always --line-range :200 {}'"
-__glowup_has eza && export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --icons=auto --color=always {}'"
-__glowup_has bat && export MANPAGER="sh -c 'col -bx | bat -l man -p'" MANROFFOPT='-c'
+__clawup_has bat && export FZF_CTRL_T_OPTS="--preview 'bat -n --color=always --line-range :200 {}'"
+__clawup_has eza && export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --icons=auto --color=always {}'"
+__clawup_has bat && export MANPAGER="sh -c 'col -bx | bat -l man -p'" MANROFFOPT='-c'
 
 # ── modern replacements (originals still reachable via \cmd or `command cmd`) ──
-if __glowup_has eza; then
+if __clawup_has eza; then
   alias ls='eza --group-directories-first --icons=auto'
   alias ll='eza -la --group-directories-first --icons=auto --git'
   alias la='eza -a --group-directories-first --icons=auto'
   alias lt='eza --tree --level=2 --icons=auto'
 fi
-if __glowup_has bat; then alias cat='bat -pp'
-elif __glowup_has batcat; then alias bat='batcat'; alias cat='batcat -pp'; fi
-__glowup_has nvim && { alias vim='nvim'; alias vi='nvim'; }
-__glowup_has duf && alias df='duf'
-__glowup_has btop && alias top='btop'
-__glowup_has lazygit && alias lg='lazygit'
-__glowup_has podman && ! __glowup_has docker && alias docker='podman'
+if __clawup_has bat; then alias cat='bat -pp'
+elif __clawup_has batcat; then alias bat='batcat'; alias cat='batcat -pp'; fi
+__clawup_has nvim && { alias vim='nvim'; alias vi='nvim'; }
+__clawup_has duf && alias df='duf'
+__clawup_has btop && alias top='btop'
+__clawup_has lazygit && alias lg='lazygit'
+__clawup_has podman && ! __clawup_has docker && alias docker='podman'
 alias grep='grep --color=auto'
 alias ..='cd ..' ...='cd ../..'
 
@@ -781,7 +799,7 @@ alias ..='cd ..' ...='cd ../..'
 alias g='git' gs='git status -sb' ga='git add' gc='git commit -m' gp='git push' gd='git diff'
 alias gl='git log --oneline --graph --decorate -20'
 alias cc='claude' ccc='claude --continue' ccr='claude --resume'
-alias th='glowup theme'
+alias th='cup theme'
 
 # t [name] — attach to (or create) a tmux session named after this folder
 t() {
@@ -792,33 +810,33 @@ t() {
   else tmux new-session -A -s "$name" -c "$PWD"; fi
 }
 
-# glowup wrapper: re-applies colours to this shell after a theme switch
-glowup() {
-  command glowup "$@" || return
-  case "${1:-}" in ''|theme|pick|install) [ -f "$__glowup_cfg/bash-theme.bash" ] && . "$__glowup_cfg/bash-theme.bash" ;; esac
+# clawup wrapper: re-applies colours to this shell after a theme switch
+clawup() {
+  command clawup "$@" || return
+  case "${1:-}" in ''|theme|pick|install) [ -f "$__clawup_cfg/bash-theme.bash" ] && . "$__clawup_cfg/bash-theme.bash" ;; esac
 }
 
 # ── tools ──
-if __glowup_has fzf; then
+if __clawup_has fzf; then
   if fzf --bash >/dev/null 2>&1; then eval "$(fzf --bash)"
   elif [ -f /usr/share/fzf/shell/key-bindings.bash ]; then . /usr/share/fzf/shell/key-bindings.bash; fi
 fi
-__glowup_has zoxide && eval "$(zoxide init bash)"
+__clawup_has zoxide && eval "$(zoxide init bash)"
 
-# greeting (export GLOWUP_QUIET=1 to silence)
-if [ -z "${GLOWUP_QUIET:-}" ] && [ -z "${TMUX:-}" ] && [ -z "${__GLOWUP_GREETED:-}" ]; then
-  export __GLOWUP_GREETED=1
+# greeting (export CLAWUP_QUIET=1 to silence)
+if [ -z "${CLAWUP_QUIET:-}" ] && [ -z "${TMUX:-}" ] && [ -z "${__CLAWUP_GREETED:-}" ]; then
+  export __CLAWUP_GREETED=1
   printf '\n  \033[38;2;%sm❯\033[0m \033[38;2;%sm%s\033[0m  \033[38;2;%sm%s\033[0m\n\n' \
-    "$GLOWUP_ACCENT" "$GLOWUP_FG" "${HOSTNAME%%.*}" "$GLOWUP_MUTED" "$(date '+%H:%M')"
+    "$CLAWUP_ACCENT" "$CLAWUP_FG" "${HOSTNAME%%.*}" "$CLAWUP_MUTED" "$(date '+%H:%M')"
 fi
 
 # starship goes last: it wraps PROMPT_COMMAND
-if __glowup_has starship; then eval "$(starship init bash)"
-else PS1='\[\e[1;38;2;'"$GLOWUP_ACCENT"'m\]\w\[\e[0m\]\n\[\e[38;2;'"$GLOWUP_ACCENT2"'m\]❯\[\e[0m\] '; fi
-unset -f __glowup_path
+if __clawup_has starship; then eval "$(starship init bash)"
+else PS1='\[\e[1;38;2;'"$CLAWUP_ACCENT"'m\]\w\[\e[0m\]\n\[\e[38;2;'"$CLAWUP_ACCENT2"'m\]❯\[\e[0m\] '; fi
+unset -f __clawup_path
 EOF
-  append_block "$BASHRC" "[ -f \"$GDIR/glowup.bash\" ] && . \"$GDIR/glowup.bash\""
-  ok "bash  → $BASHRC (sources $GDIR/glowup.bash)"
+  append_block "$BASHRC" "[ -f \"$GDIR/clawup.bash\" ] && . \"$GDIR/clawup.bash\""
+  ok "bash  → $BASHRC (sources $GDIR/clawup.bash)"
 }
 
 # ═════════════════════════════════════════════════════════════════════════
@@ -826,54 +844,54 @@ EOF
 # ═════════════════════════════════════════════════════════════════════════
 write_zsh() {
   write_sh_theme
-  cat > "$GDIR/glowup.zsh" <<'EOF'
-# glowup — managed file (re-created by `glowup install`). Your own tweaks go
-# in ~/.zshrc *below* the glowup block so they win.
+  cat > "$GDIR/clawup.zsh" <<'EOF'
+# clawup — managed file (re-created by `cup install`). Your own tweaks go
+# in ~/.zshrc *below* the clawup block so they win.
 [[ -o interactive ]] || return 0
 
-__glowup_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/glowup"
-__glowup_has() { command -v "$1" >/dev/null 2>&1; }
-__glowup_path() { case ":$PATH:" in *":$1:"*) ;; *) [ -d "$1" ] && PATH="$1:$PATH" ;; esac; }
+__clawup_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/clawup"
+__clawup_has() { command -v "$1" >/dev/null 2>&1; }
+__clawup_path() { case ":$PATH:" in *":$1:"*) ;; *) [ -d "$1" ] && PATH="$1:$PATH" ;; esac; }
 
 # ── PATH ──
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-__glowup_path /usr/local/go/bin
-__glowup_path "$HOME/go/bin"
-__glowup_path "$HOME/.local/bin"
+__clawup_path /usr/local/go/bin
+__clawup_path "$HOME/go/bin"
+__clawup_path "$HOME/.local/bin"
 export PATH
 
 # ── environment ──
 if [ -z "${COLORTERM:-}" ] && { [ -n "${WT_SESSION:-}" ] || [ "${TERM_PROGRAM:-}" = vscode ]; }; then export COLORTERM=truecolor; fi
-if __glowup_has nvim; then export EDITOR=nvim VISUAL=nvim; fi
+if __clawup_has nvim; then export EDITOR=nvim VISUAL=nvim; fi
 export GPG_TTY=$(tty)
 HISTFILE=${HISTFILE:-$HOME/.zsh_history}
 (( ${HISTSIZE:-0} < 100000 )) && HISTSIZE=100000
 (( ${SAVEHIST:-0} < 100000 )) && SAVEHIST=100000
 setopt append_history extended_history hist_ignore_all_dups hist_ignore_space
-[ -f "$__glowup_cfg/bash-theme.bash" ] && . "$__glowup_cfg/bash-theme.bash"
-if __glowup_has fd; then
+[ -f "$__clawup_cfg/bash-theme.bash" ] && . "$__clawup_cfg/bash-theme.bash"
+if __clawup_has fd; then
   export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
   export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
   export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
 fi
-__glowup_has bat && export FZF_CTRL_T_OPTS="--preview 'bat -n --color=always --line-range :200 {}'"
-__glowup_has eza && export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --icons=auto --color=always {}'"
-__glowup_has bat && export MANPAGER="sh -c 'col -bx | bat -l man -p'" MANROFFOPT='-c'
+__clawup_has bat && export FZF_CTRL_T_OPTS="--preview 'bat -n --color=always --line-range :200 {}'"
+__clawup_has eza && export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --icons=auto --color=always {}'"
+__clawup_has bat && export MANPAGER="sh -c 'col -bx | bat -l man -p'" MANROFFOPT='-c'
 
 # ── modern replacements (originals still reachable via \cmd or `command cmd`) ──
-if __glowup_has eza; then
+if __clawup_has eza; then
   alias ls='eza --group-directories-first --icons=auto'
   alias ll='eza -la --group-directories-first --icons=auto --git'
   alias la='eza -a --group-directories-first --icons=auto'
   alias lt='eza --tree --level=2 --icons=auto'
 fi
-if __glowup_has bat; then alias cat='bat -pp'
-elif __glowup_has batcat; then alias bat='batcat'; alias cat='batcat -pp'; fi
-__glowup_has nvim && { alias vim='nvim'; alias vi='nvim'; }
-__glowup_has duf && alias df='duf'
-__glowup_has btop && alias top='btop'
-__glowup_has lazygit && alias lg='lazygit'
-__glowup_has podman && ! __glowup_has docker && alias docker='podman'
+if __clawup_has bat; then alias cat='bat -pp'
+elif __clawup_has batcat; then alias bat='batcat'; alias cat='batcat -pp'; fi
+__clawup_has nvim && { alias vim='nvim'; alias vi='nvim'; }
+__clawup_has duf && alias df='duf'
+__clawup_has btop && alias top='btop'
+__clawup_has lazygit && alias lg='lazygit'
+__clawup_has podman && ! __clawup_has docker && alias docker='podman'
 alias grep='grep --color=auto'
 alias ..='cd ..' ...='cd ../..'
 
@@ -881,7 +899,7 @@ alias ..='cd ..' ...='cd ../..'
 alias g='git' gs='git status -sb' ga='git add' gc='git commit -m' gp='git push' gd='git diff'
 alias gl='git log --oneline --graph --decorate -20'
 alias cc='claude' ccc='claude --continue' ccr='claude --resume'
-alias th='glowup theme'
+alias th='cup theme'
 
 # t [name] — attach to (or create) a tmux session named after this folder
 t() {
@@ -892,38 +910,38 @@ t() {
   else tmux new-session -A -s "$name" -c "$PWD"; fi
 }
 
-# glowup wrapper: re-applies colours to this shell after a theme switch
-glowup() {
-  command glowup "$@" || return
-  case "${1:-}" in ''|theme|pick|install) [ -f "$__glowup_cfg/bash-theme.bash" ] && . "$__glowup_cfg/bash-theme.bash" ;; esac
+# clawup wrapper: re-applies colours to this shell after a theme switch
+clawup() {
+  command clawup "$@" || return
+  case "${1:-}" in ''|theme|pick|install) [ -f "$__clawup_cfg/bash-theme.bash" ] && . "$__clawup_cfg/bash-theme.bash" ;; esac
 }
 
 # ── tools (skipped when oh-my-zsh plugins already loaded them) ──
-if __glowup_has fzf && (( ! $+functions[fzf-file-widget] )); then
+if __clawup_has fzf && (( ! $+functions[fzf-file-widget] )); then
   if fzf --zsh >/dev/null 2>&1; then eval "$(fzf --zsh)"
   elif [ -f /usr/share/fzf/shell/key-bindings.zsh ]; then . /usr/share/fzf/shell/key-bindings.zsh; fi
 fi
-__glowup_has zoxide && (( ! $+functions[__zoxide_z] )) && eval "$(zoxide init zsh)"
+__clawup_has zoxide && (( ! $+functions[__zoxide_z] )) && eval "$(zoxide init zsh)"
 
-# greeting (export GLOWUP_QUIET=1 to silence); never under powerlevel10k's
+# greeting (export CLAWUP_QUIET=1 to silence); never under powerlevel10k's
 # instant prompt, which warns about any output during startup
-if [ -z "${GLOWUP_QUIET:-}" ] && [ -z "${TMUX:-}" ] && [ -z "${__GLOWUP_GREETED:-}" ] && (( ! $+__p9k_instant_prompt_active )); then
-  export __GLOWUP_GREETED=1
+if [ -z "${CLAWUP_QUIET:-}" ] && [ -z "${TMUX:-}" ] && [ -z "${__CLAWUP_GREETED:-}" ] && (( ! $+__p9k_instant_prompt_active )); then
+  export __CLAWUP_GREETED=1
   printf '\n  \033[38;2;%sm❯\033[0m \033[38;2;%sm%s\033[0m  \033[38;2;%sm%s\033[0m\n\n' \
-    "$GLOWUP_ACCENT" "$GLOWUP_FG" "${HOST%%.*}" "$GLOWUP_MUTED" "$(date '+%H:%M')"
+    "$CLAWUP_ACCENT" "$CLAWUP_FG" "${HOST%%.*}" "$CLAWUP_MUTED" "$(date '+%H:%M')"
 fi
 
 # prompt goes last and replaces any prompt theme (oh-my-zsh ZSH_THEME, powerlevel10k:
-# unloaded, or its precmd hook would redraw over starship). export GLOWUP_STARSHIP=0 to keep yours.
-if [ "${GLOWUP_STARSHIP:-1}" != 0 ]; then
+# unloaded, or its precmd hook would redraw over starship). export CLAWUP_STARSHIP=0 to keep yours.
+if [ "${CLAWUP_STARSHIP:-1}" != 0 ]; then
   (( $+functions[powerlevel10k_plugin_unload] )) && powerlevel10k_plugin_unload
-  if __glowup_has starship; then eval "$(starship init zsh)"
-  else PROMPT=$'%{\e[1;38;2;'"$GLOWUP_ACCENT"$'m%}%~%{\e[0m%}\n%{\e[38;2;'"$GLOWUP_ACCENT2"$'m%}❯%{\e[0m%} '; fi
+  if __clawup_has starship; then eval "$(starship init zsh)"
+  else PROMPT=$'%{\e[1;38;2;'"$CLAWUP_ACCENT"$'m%}%~%{\e[0m%}\n%{\e[38;2;'"$CLAWUP_ACCENT2"$'m%}❯%{\e[0m%} '; fi
 fi
-unset -f __glowup_path
+unset -f __clawup_path
 EOF
-  append_block "$ZSHRC" "[ -f \"$GDIR/glowup.zsh\" ] && . \"$GDIR/glowup.zsh\""
-  ok "zsh   → $ZSHRC (sources $GDIR/glowup.zsh)"
+  append_block "$ZSHRC" "[ -f \"$GDIR/clawup.zsh\" ] && . \"$GDIR/clawup.zsh\""
+  ok "zsh   → $ZSHRC (sources $GDIR/clawup.zsh)"
 }
 
 # ═════════════════════════════════════════════════════════════════════════
@@ -933,15 +951,15 @@ write_fish() {
   mkdir -p "$FISH_DIR/conf.d" "$GDIR"
   n() { printf '%s' "${1#\#}"; }   # fish colours without '#'
   cat > "$GDIR/fish-theme.fish" <<EOF
-# glowup fish theme: $LABEL (regenerated by glowup)
-set -g glowup_theme $THEME
-set -g glowup_icons $ICONS
-set -g glowup_fg $(n "$FG")
-set -g glowup_muted $(n "$MUTED")
-set -g glowup_accent $(n "$ACCENT")
-set -g glowup_accent2 $(n "$ACCENT2")
-set -g glowup_green $(n "$GREEN")
-set -g glowup_red $(n "$RED")
+# clawup fish theme: $LABEL (regenerated by clawup)
+set -g clawup_theme $THEME
+set -g clawup_icons $ICONS
+set -g clawup_fg $(n "$FG")
+set -g clawup_muted $(n "$MUTED")
+set -g clawup_accent $(n "$ACCENT")
+set -g clawup_accent2 $(n "$ACCENT2")
+set -g clawup_green $(n "$GREEN")
+set -g clawup_red $(n "$RED")
 
 set -g fish_color_normal $(n "$FG")
 set -g fish_color_command $(n "$BLUE")
@@ -974,13 +992,13 @@ set -gx EZA_COLORS "$(eza_colors)"
 set -gx FZF_DEFAULT_OPTS "$(fzf_opts)"
 EOF
 
-  cat > "$FISH_DIR/conf.d/glowup.fish" <<'EOF'
-# glowup — managed file (re-created by `glowup install`)
+  cat > "$FISH_DIR/conf.d/clawup.fish" <<'EOF'
+# clawup — managed file (re-created by `cup install`)
 status is-interactive; or return
 
 fish_add_path -g ~/.local/bin ~/go/bin ~/.cargo/bin /usr/local/go/bin
-set -l glowup_cfg (test -n "$XDG_CONFIG_HOME"; and echo $XDG_CONFIG_HOME; or echo ~/.config)/glowup
-test -f $glowup_cfg/fish-theme.fish; and source $glowup_cfg/fish-theme.fish
+set -l clawup_cfg (test -n "$XDG_CONFIG_HOME"; and echo $XDG_CONFIG_HOME; or echo ~/.config)/clawup
+test -f $clawup_cfg/fish-theme.fish; and source $clawup_cfg/fish-theme.fish
 
 if not set -q COLORTERM; and begin; set -q WT_SESSION; or test "$TERM_PROGRAM" = vscode; end
     set -gx COLORTERM truecolor
@@ -1030,7 +1048,7 @@ abbr -a ccc 'claude --continue'
 abbr -a ccr 'claude --resume'
 abbr -a .. 'cd ..'
 abbr -a ... 'cd ../..'
-abbr -a th 'glowup theme'
+abbr -a th 'cup theme'
 
 # t [name] — attach to (or create) a tmux session named after this folder
 function t --description 'tmux session for this folder'
@@ -1044,23 +1062,23 @@ function t --description 'tmux session for this folder'
     end
 end
 
-# glowup wrapper: re-applies colours to this shell after a theme switch
-function glowup
-    command glowup $argv; or return
+# clawup wrapper: re-applies colours to this shell after a theme switch
+function clawup
+    command clawup $argv; or return
     switch "$argv[1]"
         case '' theme pick install
-            set -l f (test -n "$XDG_CONFIG_HOME"; and echo $XDG_CONFIG_HOME; or echo ~/.config)/glowup/fish-theme.fish
+            set -l f (test -n "$XDG_CONFIG_HOME"; and echo $XDG_CONFIG_HOME; or echo ~/.config)/clawup/fish-theme.fish
             test -f $f; and source $f
     end
 end
 
 function fish_greeting
-    set -q glowup_quiet; and return   # `set -U glowup_quiet 1` to silence
+    set -q clawup_quiet; and return   # `set -U clawup_quiet 1` to silence
     set -q TMUX; and return
     echo
-    set_color $glowup_accent; printf '  ❯ '
-    set_color $glowup_fg; printf '%s  ' (prompt_hostname)
-    set_color $glowup_muted; printf '%s\n' (date '+%H:%M')
+    set_color $clawup_accent; printf '  ❯ '
+    set_color $clawup_fg; printf '%s  ' (prompt_hostname)
+    set_color $clawup_muted; printf '%s\n' (date '+%H:%M')
     set_color normal
     echo
 end
@@ -1070,19 +1088,19 @@ if not type -q starship
     function fish_prompt
         set -l last $status
         echo
-        set_color $glowup_accent --bold; printf '%s' (prompt_pwd)
+        set_color $clawup_accent --bold; printf '%s' (prompt_pwd)
         set -l branch (command git branch --show-current 2>/dev/null)
         if test -n "$branch"
-            set_color normal; set_color $glowup_accent2
-            test "$glowup_icons" = nerd; and printf '   %s' $branch; or printf '  git:%s' $branch
+            set_color normal; set_color $clawup_accent2
+            test "$clawup_icons" = nerd; and printf '   %s' $branch; or printf '  git:%s' $branch
         end
         echo
-        test $last -eq 0; and set_color $glowup_green; or set_color $glowup_red
+        test $last -eq 0; and set_color $clawup_green; or set_color $clawup_red
         printf '❯ '; set_color normal
     end
 end
 EOF
-  ok "fish  → $FISH_DIR/conf.d/glowup.fish"
+  ok "fish  → $FISH_DIR/conf.d/clawup.fish"
 }
 
 # ═════════════════════════════════════════════════════════════════════════
@@ -1092,10 +1110,10 @@ write_starship() {
   local tpl
   IFS= read -r -d '' tpl <<'EOF'
 "$schema" = 'https://starship.rs/config-schema.json'
-# managed by glowup — switch with: glowup theme <name>
+# managed by clawup — switch with: cup theme <name>
 add_newline = true
 command_timeout = 800
-palette = "glowup"
+palette = "clawup"
 
 format = """
 [@RL@](fg:c1)\
@@ -1217,7 +1235,7 @@ success_symbol = '[❯](bold fg:green)'
 error_symbol = '[❯](bold fg:red)'
 vimcmd_symbol = '[❮](bold fg:green)'
 
-[palettes.glowup]
+[palettes.clawup]
 EOF
   tpl=${tpl//@RR@/$RR}; tpl=${tpl//@RL@/$RL}; tpl=${tpl//@GIT@/$I_GIT}
   tpl=${tpl//@NODE@/$I_NODE}; tpl=${tpl//@PY@/$I_PY}; tpl=${tpl//@RUST@/$I_RUST}; tpl=${tpl//@GO@/$I_GO}
@@ -1226,13 +1244,13 @@ EOF
   tpl=${tpl//@OS_DISABLED@/$OS_DISABLED}
   if [ "$(cat "$PROMPT_FILE" 2>/dev/null)" = custom ] && [ -f "$PROMPT_BUILD" ]; then tpl=$(build_prompt_toml); tpl="$tpl
 "
-  elif [ "$(cat "$PROMPT_FILE" 2>/dev/null)" = minimal ]; then   # glowup prompt minimal: one plain line
+  elif [ "$(cat "$PROMPT_FILE" 2>/dev/null)" = minimal ]; then   # cup prompt minimal: one plain line
     IFS= read -r -d '' tpl <<'EOF'
 "$schema" = 'https://starship.rs/config-schema.json'
-# managed by glowup — glowup prompt powerline | minimal
+# managed by clawup — cup prompt powerline | minimal
 add_newline = false
 command_timeout = 800
-palette = "glowup"
+palette = "clawup"
 format = "$directory$git_branch$git_status$character"
 
 [directory]
@@ -1256,7 +1274,7 @@ success_symbol = '[❯](bold fg:green)'
 error_symbol = '[❯](bold fg:red)'
 vimcmd_symbol = '[❮](bold fg:green)'
 
-[palettes.glowup]
+[palettes.clawup]
 EOF
   fi
   backup "$STARSHIP_TOML"
@@ -1277,7 +1295,7 @@ write_git() {
   has git || return 0
   mkdir -p "$GDIR"
   {
-    echo "# managed by glowup — theme: $LABEL (included from ~/.gitconfig)"
+    echo "# managed by clawup — theme: $LABEL (included from ~/.gitconfig)"
     echo "[init]"; echo "	defaultBranch = main"
     echo "[merge]"; echo "	conflictStyle = zdiff3"
     echo "[diff]"; echo "	colorMoved = default"
@@ -1313,12 +1331,12 @@ write_git() {
 	merge-conflict-end-symbol = ▲
 EOF
     fi
-  } > "$GLOWUP_GITCONFIG"
-  if ! git config --global --get-all include.path 2>/dev/null | grep -qxF "$GLOWUP_GITCONFIG"; then
+  } > "$CLAWUP_GITCONFIG"
+  if ! git config --global --get-all include.path 2>/dev/null | grep -qxF "$CLAWUP_GITCONFIG"; then
     backup "$HOME/.gitconfig"
-    git config --global --add include.path "$GLOWUP_GITCONFIG"
+    git config --global --add include.path "$CLAWUP_GITCONFIG"
   fi
-  ok "git   → $GLOWUP_GITCONFIG ${CD}(delta themed, included from ~/.gitconfig)${C0}"
+  ok "git   → $CLAWUP_GITCONFIG ${CD}(delta themed, included from ~/.gitconfig)${C0}"
 }
 
 write_lazygit() {
@@ -1327,7 +1345,7 @@ write_lazygit() {
   mkdir -p "$(dirname "$LAZYGIT_CFG")"
   local nf=""; [ "$ICONS" = nerd ] && nf='  nerdFontsVersion: "3"'
   cat > "$LAZYGIT_CFG" <<EOF
-# managed by glowup — theme: $LABEL (delete this line to take ownership)
+# managed by clawup — theme: $LABEL (delete this line to take ownership)
 gui:
 $nf
   border: rounded
@@ -1353,8 +1371,8 @@ EOF
 write_btop() {
   has btop || return 0
   mkdir -p "$BTOP_DIR/themes"
-  cat > "$BTOP_DIR/themes/glowup.theme" <<EOF
-# managed by glowup — theme: $LABEL
+  cat > "$BTOP_DIR/themes/clawup.theme" <<EOF
+# managed by clawup — theme: $LABEL
 theme[main_bg]="$BG"
 theme[main_fg]="$FG"
 theme[title]="$FG"
@@ -1400,22 +1418,22 @@ theme[process_end]="$RED"
 EOF
   local conf="$BTOP_DIR/btop.conf"
   if [ -f "$conf" ]; then
-    if ! grep -q '^color_theme = "glowup"' "$conf"; then
+    if ! grep -q '^color_theme = "clawup"' "$conf"; then
       backup "$conf"
-      if grep -q '^color_theme' "$conf"; then sed -i.glowup.bak 's|^color_theme.*|color_theme = "glowup"|' "$conf" && rm -f "$conf.glowup.bak"
-      else echo 'color_theme = "glowup"' >> "$conf"; fi
+      if grep -q '^color_theme' "$conf"; then sed -i.clawup.bak 's|^color_theme.*|color_theme = "clawup"|' "$conf" && rm -f "$conf.clawup.bak"
+      else echo 'color_theme = "clawup"' >> "$conf"; fi
     fi
   else
-    printf '#? Config file for btop (glowup seeded the theme; btop fills in the rest)\ncolor_theme = "glowup"\ntheme_background = False\ntruecolor = True\nrounded_corners = True\n' > "$conf"
+    printf '#? Config file for btop (clawup seeded the theme; btop fills in the rest)\ncolor_theme = "clawup"\ntheme_background = False\ntruecolor = True\nrounded_corners = True\n' > "$conf"
   fi
-  ok "btop  → $BTOP_DIR/themes/glowup.theme"
+  ok "btop  → $BTOP_DIR/themes/clawup.theme"
 }
 
 # ═════════════════════════════════════════════════════════════════════════
 # ── Windows Terminal (WSL) ───────────────────────────────────────────────
 # ═════════════════════════════════════════════════════════════════════════
 wt_settings_path() {
-  [ -n "${GLOWUP_WT_SETTINGS:-}" ] && { printf '%s' "$GLOWUP_WT_SETTINGS"; return 0; }   # override (testing)
+  [ -n "${CLAWUP_WT_SETTINGS:-}" ] && { printf '%s' "$CLAWUP_WT_SETTINGS"; return 0; }   # override (testing)
   local f
   for f in /mnt/c/Users/*/AppData/Local/Packages/Microsoft.WindowsTerminal_*/LocalState/settings.json \
            /mnt/c/Users/*/AppData/Local/Packages/Microsoft.WindowsTerminalPreview_*/LocalState/settings.json \
@@ -1451,19 +1469,19 @@ try:
 except Exception as e:
     print(f"ERR settings.json is not plain JSON ({e}); leaving it alone"); sys.exit(0)
 before = json.dumps(d, sort_keys=True)
-schemes = [s for s in d.get("schemes", []) if s.get("name") != "glowup"]
+schemes = [s for s in d.get("schemes", []) if s.get("name") not in ("clawup", "glowup")]   # glowup: the old name
 profiles = d.get("profiles", {})
 plist = profiles.get("list", []) if isinstance(profiles, dict) else profiles
 target = [p for p in plist if distro and p.get("name") == distro] or \
          [p for p in plist if p.get("source") == "Microsoft.WSL" and not p.get("hidden") and "podman" not in p.get("name","")][:1]
 old = ""
 if mode == "apply":
-    s = {"name": "glowup"}; s.update(dict(zip(keys, c)))
+    s = {"name": "clawup"}; s.update(dict(zip(keys, c)))
     schemes.append(s)
     for p in target:
         cur = p.get("colorScheme", "")
-        if cur != "glowup": old = cur or "-"
-        p["colorScheme"] = "glowup"
+        if cur not in ("clawup", "glowup"): old = cur or "-"
+        p["colorScheme"] = "clawup"
         if icons == "nerd":
             font = p.setdefault("font", {})
             if "Nerd" not in font.get("face", ""): font["face"] = "JetBrainsMono Nerd Font"
@@ -1472,7 +1490,7 @@ if mode == "apply":
         p.setdefault("cursorShape", "bar")
 else:
     for p in target:
-        if p.get("colorScheme") == "glowup":
+        if p.get("colorScheme") == "clawup":
             if prev and prev != "-": p["colorScheme"] = prev
             else: p.pop("colorScheme", None)
 d["schemes"] = schemes
@@ -1489,7 +1507,7 @@ PY
     ERR*) warn "Windows Terminal: ${out#ERR }" ;;
     OK*) local rest=${out#OK }; local prof=${rest%%|*} old=${rest#*|}
          [ -n "$old" ] && [ "$1" = apply ] && WT_PREV_SCHEME="$old"
-         if [ "$1" = apply ]; then ok "Windows Terminal → scheme 'glowup' on profile ${prof:-?}"; else ok "Windows Terminal scheme removed"; fi ;;
+         if [ "$1" = apply ]; then ok "Windows Terminal → scheme 'clawup' on profile ${prof:-?}"; else ok "Windows Terminal scheme removed"; fi ;;
     *) warn "Windows Terminal: could not update settings" ;;
   esac
 }
@@ -1497,14 +1515,14 @@ PY
 # ═════════════════════════════════════════════════════════════════════════
 # ── Claude Code ──────────────────────────────────────────────────────────
 # ═════════════════════════════════════════════════════════════════════════
-write_claude_themes() { # one custom theme per glowup theme, so /theme lists them all
+write_claude_themes() { # one custom theme per cup theme, so /theme lists them all
   mkdir -p "$CLAUDE_DIR/themes"
   local t
   for t in $THEMES; do
     load_theme "$t"
-    cat > "$CLAUDE_DIR/themes/glowup-$t.json" <<EOF
+    cat > "$CLAUDE_DIR/themes/clawup-$t.json" <<EOF
 {
-  "name": "glowup · $LABEL",
+  "name": "clawup · $LABEL",
   "base": "$MODE",
   "overrides": {
     "claude": "$ACCENT",
@@ -1581,11 +1599,11 @@ write_statusline() {
   mkdir -p "$CLAUDE_DIR"
   cat > "$STATUSLINE" <<'EOF'
 #!/usr/bin/env bash
-# glowup status line for Claude Code (v3) — colours follow `glowup theme`
+# clawup status line for Claude Code (v3) — colours follow `cup theme`
 #   row 1: ✻ model ⟩  dir ⟩  branch +staged ~mod ?new ↑↓ ⟩ worktree · PR · agent · style · vim      session · cache
 #   row 2: heat-bar ctx% tokens │ $cost +/- lines  time │ 5h % ↻ reset · 7d % · ◆ effort
 input=$(cat)
-PAL="${XDG_CONFIG_HOME:-$HOME/.config}/glowup/palette.env"
+PAL="${XDG_CONFIG_HOME:-$HOME/.config}/clawup/palette.env"
 BG='#1e1e2e' SURFACE='#313244' SURFACE2='#45475a' FG='#cdd6f4' MUTED='#7f849c' ACCENT='#cba6f7' ACCENT2='#f5c2e7'
 RED='#f38ba8' GREEN='#a6e3a1' YELLOW='#f9e2af' BLUE='#89b4fa' MAGENTA='#f5c2e7' CYAN='#94e2d5' ORANGE='#fab387' ICONS=nerd
 # shellcheck disable=SC1090
@@ -1604,7 +1622,7 @@ if [ "$ICONS" = nerd ]; then
   ICTX=$(printf '\357\213\233 '); ICACHE=$(printf '\363\260\203\250 ')
 else SEP=""; CAP=""; IDIR=""; IGIT="git:"; ICLK=""; ITREE="wt:"; IPR="PR"; IBOT=""; ICTX=""; ICACHE="cache "; fi
 
-if ! command -v jq >/dev/null 2>&1; then printf '✻ glowup: install jq for the full status line'; exit 0; fi
+if ! command -v jq >/dev/null 2>&1; then printf '✻ clawup: install jq for the full status line'; exit 0; fi
 eval "$(printf '%s' "$input" | jq -r '{
   MODEL:   (.model.display_name // "Claude"),
   DIR:     (.workspace.current_dir // .cwd // "."),
@@ -1650,8 +1668,8 @@ HUD=$(ls -d "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/plugins/cache/claude-hud/claud
 [ -n "$HUD" ] && command -v node >/dev/null 2>&1 && exec 3< <(printf '%s' "$input" | timeout 2 node "$HUD" 2>/dev/null)
 hudlines() { [ -n "$HUD" ] && { local h; h=$(cat <&3 2>/dev/null); [ -n "$h" ] && printf '\n%s' "$h"; }; }
 
-# ── Clawd state (written by glowup-hook.sh) ──
-GCFG="${XDG_CONFIG_HOME:-$HOME/.config}/glowup"; GCACHE="${XDG_CACHE_HOME:-$HOME/.cache}/glowup/claude"
+# ── Clawd state (written by clawup-hook.sh) ──
+GCFG="${XDG_CONFIG_HOME:-$HOME/.config}/clawup"; GCACHE="${XDG_CACHE_HOME:-$HOME/.cache}/clawup/claude"
 BUDDY=1; [ -f "$GCFG/buddy-off" ] && BUDDY=0
 BUDPOS=top; [ -f "$GCFG/buddy-pos" ] && BUDPOS=$(cat "$GCFG/buddy-pos" 2>/dev/null)   # top | side
 CSTATE=""; [ -n "$SID" ] && [ -f "$GCACHE/$SID" ] && CSTATE=$(cat "$GCACHE/$SID" 2>/dev/null)
@@ -1829,7 +1847,7 @@ case "$CSTATE" in
            lbl="$(fg "$GREEN")✓ done$R" ;;
   *)       idle ;;
 esac
-# ── Clawd modes (glowup mode): a costume and props over whatever he's doing; enabled modes take turns every 5 min ──
+# ── Clawd modes (cup mode): a costume and props over whatever he's doing; enabled modes take turns every 5 min ──
 MODE=""; if [ -s "$GCFG/modes" ]; then set -- $(cat "$GCFG/modes" 2>/dev/null); [ $# -gt 0 ] && eval "MODE=\${$(( t / 300 % $# + 1 ))}"; fi
 idling=0; case "$CSTATE" in working|waiting) ;; done) [ "$since" -ge 8 ] && idling=1 ;; *) idling=1 ;; esac
 if [ -n "$MODE" ] && [ $idling = 1 ]; then deco2=""; [ "$dw" = 5 ] && { deco=""; dw=2; }; fi   # a mode swaps the smoke break for its own props (naps keep their z's)
@@ -1956,10 +1974,10 @@ write_claude_hook() { # Claude activity → tmux window badge (✻ working · �
   mkdir -p "$CLAUDE_DIR"
   cat > "$CLAUDE_HOOK" <<'EOF'
 #!/usr/bin/env bash
-# glowup: mirror Claude Code's state onto its tmux window (read by glowup's tmux theme)
+# clawup: mirror Claude Code's state onto its tmux window (read by clawup's tmux theme)
 state=${1:-}; input=$(cat 2>/dev/null)
 sid=$(printf '%s' "$input" | sed -n 's/.*"session_id" *: *"\([A-Za-z0-9_-]*\)".*/\1/p' | head -1)
-dir="${XDG_CACHE_HOME:-$HOME/.cache}/glowup/claude"
+dir="${XDG_CACHE_HOME:-$HOME/.cache}/clawup/claude"
 if [ -n "$sid" ]; then   # read by the status line so Clawd can react
   mkdir -p "$dir"
   if [ "$state" = clear ]; then rm -f "$dir/$sid"; else printf '%s' "$state" > "$dir/$sid"; fi
@@ -1992,7 +2010,7 @@ mode_verbs() { # spinner verbs of the enabled modes, one per line
   done
 }
 
-# glowup mode [list | all | off | NAME…] — pick which Clawd modes rotate on the status line
+# cup mode [list | all | off | NAME…] — pick which Clawd modes rotate on the status line
 cmd_mode() {
   local m want="" bad=""
   case "${1:-list}" in
@@ -2001,7 +2019,7 @@ cmd_mode() {
       for m in $MODES_ALL; do
         case " $(enabled_modes | tr '\n' ' ') " in *" $m "*) ok "$m" ;; *) printf '    %s\n' "${CD}$m${C0}" ;; esac
       done
-      printf '\n  %s\n' "${CD}glowup mode beer dune · glowup mode all · glowup mode off${C0}"; return 0 ;;
+      printf '\n  %s\n' "${CD}cup mode beer dune · cup mode all · cup mode off${C0}"; return 0 ;;
     off|none) rm -f "$MODES_FILE" ;;
     all) mkdir -p "$GDIR"; printf '%s\n' $MODES_ALL > "$MODES_FILE" ;;
     *) for m in "$@"; do case " $MODES_ALL " in *" $m "*) want="$want $m" ;; *) bad="$bad $m" ;; esac; done
@@ -2015,16 +2033,16 @@ cmd_mode() {
   else ok "Clawd modes off"; fi
 }
 
-# glowup fetch [clawd | IMAGE] [-w COLS] [--ascii] — system info beside your OS logo, Clawd, or any picture as terminal art
+# cup fetch [clawd | IMAGE] [-w COLS] [--ascii] — system info beside your OS logo, Clawd, or any picture as terminal art
 img2term() { # img2term FILE COLS blocks|ascii → coloured text (chafa if installed, else python3 + Pillow)
   if [ "$3" = blocks ] && has chafa; then chafa -f symbols --symbols block+border+space -s "${2}x" "$1"; return; fi
-  has python3 || { err "glowup fetch needs chafa or python3 (with Pillow) to draw pictures"; return 1; }
+  has python3 || { err "cup fetch needs chafa or python3 (with Pillow) to draw pictures"; return 1; }
   python3 - "$1" "$2" "$3" <<'PYEOF'
 import sys
 try:
     from PIL import Image
 except ImportError:
-    sys.exit("glowup fetch: install chafa (glowup tools cli) or Pillow (pip install pillow) to draw pictures")
+    sys.exit("cup fetch: install chafa (cup tools cli) or Pillow (pip install pillow) to draw pictures")
 path, cols, mode = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 im = Image.open(path).convert("RGBA")
 rows = max(1, round(cols * im.height / im.width / 2))          # a terminal cell is about twice as tall as wide
@@ -2189,7 +2207,7 @@ cmd_fetch() {
                     case "${2:-}" in ""|-*|clawd) ;; *) [ -e "$2" ] || { anim=$2; shift; } ;; esac ;;
       --animate=*) anim=${1#*=} ;;
       --for) secs=${2:-0}; shift ;;
-      -h|--help) printf '%s\n' "glowup fetch [clawd | IMAGE] [-w COLS] [--ascii] [--animate spin|rainbow|wave] [--for SECONDS]" \
+      -h|--help) printf '%s\n' "cup fetch [clawd | IMAGE] [-w COLS] [--ascii] [--animate spin|rainbow|wave] [--for SECONDS]" \
                    "  system info beside your OS logo, Clawd, or any picture; --animate plays until you press a key"; return 0 ;;
       *) img=$1; what=image ;;
     esac
@@ -2235,7 +2253,7 @@ cmd_fetch() {
   fi
 }
 
-# ── prompt builder (glowup customize build): answers in $PROMPT_BUILD → a starship.toml ──
+# ── prompt builder (cup customize build): answers in $PROMPT_BUILD → a starship.toml ──
 PB_SEGS_ALL="os name host dir git langs cloud duration time"
 build_prompt_toml() { # → starship.toml text (without the palette values) from $PROMPT_BUILD
   local PB_STYLE=round PB_SEGS="name dir git" PB_NAME="" PB_LINES=1 PB_SYM="❯"
@@ -2293,13 +2311,13 @@ time_format = \"%R\"" ;;
     i=$((i + 1))
   done
   [ "$PB_LINES" = 2 ] && fmt="$fmt\$line_break"
-  printf '%s\n' "\"\$schema\" = 'https://starship.rs/config-schema.json'" "# managed by glowup — rebuild with: glowup customize build" \
-    "add_newline = $( [ "$PB_LINES" = 2 ] && echo true || echo false )" "command_timeout = 800" 'palette = "glowup"' \
+  printf '%s\n' "\"\$schema\" = 'https://starship.rs/config-schema.json'" "# managed by clawup — rebuild with: cup customize build" \
+    "add_newline = $( [ "$PB_LINES" = 2 ] && echo true || echo false )" "command_timeout = 800" 'palette = "clawup"' \
     "format = \"\"\"$fmt\$character\"\"\"" "$conf" "" "[character]" \
-    "success_symbol = '[$PB_SYM](bold fg:green)'" "error_symbol = '[$PB_SYM](bold fg:red)'" "vimcmd_symbol = '[❮](bold fg:green)'" "" "[palettes.glowup]"
+    "success_symbol = '[$PB_SYM](bold fg:green)'" "error_symbol = '[$PB_SYM](bold fg:red)'" "vimcmd_symbol = '[❮](bold fg:green)'" "" "[palettes.clawup]"
 }
 pb_clean() { local v=${1//\"/}; v=${v//\'/}; v=${v//]/}; printf '%s' "${v//[/}"; }   # text that goes inside TOML and starship's [text](style)
-pb_preview() { # glowup __pbpreview STYLE SEGS NAME LINES SYM → the prompt those answers make (fzf's live sidebar)
+pb_preview() { # cup __pbpreview STYLE SEGS NAME LINES SYM → the prompt those answers make (fzf's live sidebar)
   has starship || { printf 'install starship to see a preview\n'; return 0; }
   load_theme "${THEME:-$DEFAULT_THEME}" >/dev/null 2>&1; set_glyphs
   local tmp; tmp=$(mktemp -d) || return 0; trap 'rm -rf "$tmp"' RETURN
@@ -2312,11 +2330,11 @@ pb_preview() { # glowup __pbpreview STYLE SEGS NAME LINES SYM → the prompt tho
   STARSHIP_CONFIG="$STARSHIP_TOML" STARSHIP_SHELL= starship prompt --status 1 2>/dev/null | sed '2,$s/^/  /'
   printf '\n\n  %s(after a failed command)%s\n' "$(fgc "$MUTED")" "$C0"
 }
-cmd_build() { # glowup customize build — design the shell prompt step by step, with a live preview beside each choice
-  tty_ok || { err "glowup customize build needs a terminal"; return 1; }
+cmd_build() { # cup customize build — design the shell prompt step by step, with a live preview beside each choice
+  tty_ok || { err "cup customize build needs a terminal"; return 1; }
   load_theme "${THEME:-$DEFAULT_THEME}" >/dev/null 2>&1; set_glyphs
   local style segs name lines sym self=$0 pv q ASK_PREVIEW
-  [ -f "$self" ] || self=$(command -v glowup)
+  [ -f "$self" ] || self=$(command -v cup)
   pv() { printf 'bash %q __pbpreview' "$self"; }   # the preview command fzf runs, answers appended
   q() { printf '%q' "$1"; }
   ASK_PREVIEW="$(pv) {1} $(q "name dir git") '' 1 $(q ❯)" \
@@ -2344,10 +2362,10 @@ cmd_build() { # glowup customize build — design the shell prompt step by step,
   printf 'custom\n' > "$PROMPT_FILE"
   write_starship
   if has starship; then printf '\n  preview:\n\n'; STARSHIP_SHELL= starship prompt | sed 's/^/  /'; printf '\n\n'; fi
-  ok "prompt built ${CD}(open a new shell · glowup customize build to change it · glowup prompt powerline|minimal to go back)${C0}"
+  ok "prompt built ${CD}(open a new shell · cup customize build to change it · cup prompt powerline|minimal to go back)${C0}"
 }
 
-# glowup customize — one menu over every setting; each pick runs the matching glowup command
+# cup customize — one menu over every setting; each pick runs the matching clawup command
 ask() { # ask "question" option… → the picked option on stdout (fzf, else a numbered list)
   local q=$1; shift
   if has fzf; then printf '%s\n' "$@" | fzf --height=40% --layout=reverse --border=rounded --prompt="$q ❯ " --no-multi \
@@ -2355,9 +2373,9 @@ ask() { # ask "question" option… → the picked option on stdout (fzf, else a 
   else local o PS3="$q ❯ "; select o in "$@"; do [ -n "$o" ] && { printf '%s' "$o"; break; }; done < /dev/tty; fi
 }
 cmd_customize() {
-  tty_ok || { err "glowup customize needs a terminal"; return 1; }
+  tty_ok || { err "cup customize needs a terminal"; return 1; }
   local self=$0 pick v
-  [ -f "$self" ] || self=$(command -v glowup)
+  [ -f "$self" ] || self=$(command -v cup)
   while :; do
     [ -f "$STATE" ] && . "$STATE"
     local prompt=powerline buddy=top modes
@@ -2387,14 +2405,14 @@ cmd_customize() {
   done
 }
 
-# glowup prompt [powerline|minimal] — the starship prompt style
+# cup prompt [powerline|minimal] — the starship prompt style
 cmd_prompt() {
   local v
   case "${1:-}" in
     minimal) mkdir -p "$GDIR"; printf 'minimal\n' > "$PROMPT_FILE" ;;
     powerline) rm -f "$PROMPT_FILE" ;;
-    "") v=$(cat "$PROMPT_FILE" 2>/dev/null); say "Prompt: ${v:-powerline}  ${CD}(glowup prompt powerline|minimal · glowup customize build)${C0}"; return 0 ;;
-    custom) [ -f "$PROMPT_BUILD" ] || { err "nothing built yet — run: glowup customize build"; return 1; }; printf 'custom\n' > "$PROMPT_FILE" ;;
+    "") v=$(cat "$PROMPT_FILE" 2>/dev/null); say "Prompt: ${v:-powerline}  ${CD}(cup prompt powerline|minimal · cup customize build)${C0}"; return 0 ;;
+    custom) [ -f "$PROMPT_BUILD" ] || { err "nothing built yet — run: cup customize build"; return 1; }; printf 'custom\n' > "$PROMPT_FILE" ;;
     *) err "unknown prompt style '$1' — powerline or minimal"; return 1 ;;
   esac
   load_theme "${THEME:-$DEFAULT_THEME}" || return 1; set_glyphs; write_starship
@@ -2405,22 +2423,22 @@ claude_settings() { # claude_settings apply|remove
   mkdir -p "$CLAUDE_DIR"
   [ "$1" = remove ] && [ ! -f "$CLAUDE_SETTINGS" ] && return 0
   has python3 || { warn "need python3 to edit $CLAUDE_SETTINGS — add manually:"
-    printf '    "theme": "custom:glowup-%s",\n    "statusLine": {"type": "command", "command": "%s", "refreshInterval": 30}\n' "$THEME" "$STATUSLINE"; return 1; }
+    printf '    "theme": "custom:clawup-%s",\n    "statusLine": {"type": "command", "command": "%s", "refreshInterval": 30}\n' "$THEME" "$STATUSLINE"; return 1; }
   backup "$CLAUDE_SETTINGS"
   [ -f "$CLAUDE_SETTINGS" ] || echo '{}' > "$CLAUDE_SETTINGS"
-  python3 - "$1" "$CLAUDE_SETTINGS" "custom:glowup-$THEME" "$STATUSLINE" "$CLAUDE_HOOK" "$(mode_verbs)" <<'PY' || return 1
+  python3 - "$1" "$CLAUDE_SETTINGS" "custom:clawup-$THEME" "$STATUSLINE" "$CLAUDE_HOOK" "$(mode_verbs)" <<'PY' || return 1
 import json, os, sys, tempfile
 mode, path, theme, cmd, hook = sys.argv[1:6]
 path = os.path.realpath(path)  # write through a symlink (dotfiles, shared config) instead of replacing it
 HOOK_EVENTS = {"UserPromptSubmit": "working", "PostToolUse": "working", "Notification": "waiting",
                "Stop": "done", "SessionEnd": "clear"}
-def strip_glowup_hooks(d):
+def strip_clawup_hooks(d):
     hooks = d.get("hooks")
     if not isinstance(hooks, dict): return
     for ev in list(hooks):
         groups = []
         for g in hooks[ev] if isinstance(hooks[ev], list) else []:
-            hs = [h for h in g.get("hooks", []) if "glowup-hook" not in str(h.get("command", ""))]
+            hs = [h for h in g.get("hooks", []) if not any(k in str(h.get("command", "")) for k in ("clawup-hook", "glowup-hook"))]
             if hs: g["hooks"] = hs; groups.append(g)
         if groups: hooks[ev] = groups
         else: hooks.pop(ev)
@@ -2431,14 +2449,14 @@ verbs = ["Glowing up", "Vibing", "Synthwaving", "Caffeinating", "Pixel-pushing",
 old_verbs = verbs[:10]
 base_verbs = verbs
 verbs = verbs + [v for v in (sys.argv[6] if len(sys.argv) > 6 else "").split("\n") if v]   # + enabled Clawd modes' verbs
-tips = {"label": "glowup", "tips": [
-    {"id": "glowup-tmux-a", "text": "tmux: prefix a opens Claude in a side pane, prefix A in a new window"},
-    {"id": "glowup-theme", "text": "Switch every theme at once: glowup theme (or prefix T inside tmux)"},
-    {"id": "glowup-t", "text": "Type t in any folder to jump into a tmux session named after it"},
-    {"id": "glowup-cc", "text": "Shell shortcuts: cc = claude, ccc = continue, ccr = resume"},
-    {"id": "glowup-lg", "text": "tmux: prefix g pops up lazygit, prefix b pops up btop"},
-    {"id": "glowup-badges", "text": "tmux tabs show Claude's state: ✻ working · ◆ needs you · ✓ done"},
-    {"id": "glowup-doctor", "text": "Something off? glowup doctor checks tools, fonts and config"}]}
+tips = {"label": "clawup", "tips": [
+    {"id": "clawup-tmux-a", "text": "tmux: prefix a opens Claude in a side pane, prefix A in a new window"},
+    {"id": "clawup-theme", "text": "Switch every theme at once: cup theme (or prefix T inside tmux)"},
+    {"id": "clawup-t", "text": "Type t in any folder to jump into a tmux session named after it"},
+    {"id": "clawup-cc", "text": "Shell shortcuts: cc = claude, ccc = continue, ccr = resume"},
+    {"id": "clawup-lg", "text": "tmux: prefix g pops up lazygit, prefix b pops up btop"},
+    {"id": "clawup-badges", "text": "tmux tabs show Claude's state: ✻ working · ◆ needs you · ✓ done"},
+    {"id": "clawup-doctor", "text": "Something off? cup doctor checks tools, fonts and config"}]}
 try:
     with open(path) as f: txt = f.read().strip()
     d = json.loads(txt) if txt else {}
@@ -2446,7 +2464,7 @@ except json.JSONDecodeError as e:
     sys.stderr.write(f"settings.json is not valid JSON ({e}); leaving it alone\n"); sys.exit(1)
 ours_verbs = lambda v: isinstance(v, dict) and isinstance(v.get("verbs"), list) and (
     v["verbs"] == old_verbs or v["verbs"][:len(base_verbs)] == base_verbs)
-ours_tips = lambda v: isinstance(v, dict) and v.get("label") == "glowup"
+ours_tips = lambda v: isinstance(v, dict) and v.get("label") in ("clawup", "glowup")   # glowup: the old name
 if mode == "apply":
     # respect an animated plugin theme picked in /theme (hacker-terminal / theme-pack)
     if not str(d.get("theme", "")).startswith(("custom:theme-pack:", "custom:hacker-terminal:")):
@@ -2456,16 +2474,16 @@ if mode == "apply":
         d["spinnerVerbs"] = {"mode": "append", "verbs": verbs}
     if "spinnerTipsOverride" not in d or ours_tips(d["spinnerTipsOverride"]):
         d["spinnerTipsOverride"] = tips
-    strip_glowup_hooks(d)
+    strip_clawup_hooks(d)
     hooks = d.setdefault("hooks", {})
     for ev, state in HOOK_EVENTS.items():
         hooks.setdefault(ev, []).append({"hooks": [{"type": "command", "command": f"{hook} {state}", "timeout": 5}]})
 else:
-    if str(d.get("theme", "")).startswith("custom:glowup-"): d.pop("theme")
-    if "statusline-glowup" in str(d.get("statusLine", {}).get("command", "")): d.pop("statusLine")
+    if str(d.get("theme", "")).startswith(("custom:clawup-", "custom:glowup-")): d.pop("theme")
+    if "statusline-clawup" in str(d.get("statusLine", {}).get("command", "")): d.pop("statusLine")
     if ours_verbs(d.get("spinnerVerbs")): d.pop("spinnerVerbs")
     if ours_tips(d.get("spinnerTipsOverride")): d.pop("spinnerTipsOverride")
-    strip_glowup_hooks(d)
+    strip_clawup_hooks(d)
 fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path) or ".")
 with os.fdopen(fd, "w") as f:
     json.dump(d, f, indent=2, ensure_ascii=False); f.write("\n")
@@ -2488,11 +2506,11 @@ install_claude_plugins() {
     else warn "claude plugin $p failed — try: claude plugin install $p --marketplace $CLAUDE_THEME_MARKET"; fi
   done
   # installed ≠ active: their matrix rain / boot banners draw whatever /theme says,
-  # so keep them off until one of their themes is picked (glowup claude hacker …)
+  # so keep them off until one of their themes is picked (cup claude hacker …)
   claude_theme_plugins_for ""
 }
 
-# claude-hud (MIT, jarrodwatts/claude-hud): glowup's status line appends its tools · agents · todos lines
+# claude-hud (MIT, jarrodwatts/claude-hud): clawup's status line appends its tools · agents · todos lines
 install_claude_hud() {
   has claude || return 0
   has node || { warn "claude-hud needs Node 22.18+ — skipped"; return 0; }
@@ -2501,7 +2519,7 @@ install_claude_hud() {
     claude plugin install claude-hud@claude-hud >/dev/null 2>&1 || { warn "claude-hud install failed — try: claude plugin install claude-hud@claude-hud"; return 0; }
   fi
   local cfg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/claude-hud/config.json"
-  if [ ! -f "$cfg" ]; then   # only its activity lines: glowup already draws model, folder, git, context and limits
+  if [ ! -f "$cfg" ]; then   # only its activity lines: clawup already draws model, folder, git, context and limits
     mkdir -p "$(dirname "$cfg")"
     printf '{"elementOrder":["tools","agents","todos"],"display":{"showTools":true,"showAgents":true,"showTodos":true}}\n' > "$cfg"
   fi
@@ -2518,23 +2536,23 @@ claude_theme_plugins_for() {
   done
 }
 
-# glowup claude [name] — set only Claude Code's theme (picker when no name)
+# cup claude [name] — set only Claude Code's theme (picker when no name)
 cmd_claude_theme() {
   local t="${1:-}" id list x
-  list=$(for x in $THEMES; do echo "glowup-$x"; done
+  list=$(for x in $THEMES; do echo "clawup-$x"; done
          printf '%s\n' hacker sakura voltage royal crunch xody dark light dark-daltonized light-daltonized dark-ansi light-ansi)
   if [ -z "$t" ]; then
-    if has fzf && tty_ok; then t=$(printf '%s\n' "$list" | fzf --height=60% --layout=reverse --border=rounded --prompt='claude theme ❯ ' --header='glowup-* palettes · animated plugin themes · built-ins')
+    if has fzf && tty_ok; then t=$(printf '%s\n' "$list" | fzf --height=60% --layout=reverse --border=rounded --prompt='claude theme ❯ ' --header='clawup-* palettes · animated plugin themes · built-ins')
     else printf '%s\n' "$list"; return 0; fi
   fi
   [ -z "$t" ] && return 0
   case "$t" in
     custom:*) id=$t ;;
-    glowup-*) id="custom:$t" ;;
+    clawup-*) id="custom:$t" ;;
     hacker) id="custom:hacker-terminal:hacker" ;;
     sakura|voltage|royal|crunch|xody) id="custom:theme-pack:$t" ;;
     dark|light|dark-daltonized|light-daltonized|dark-ansi|light-ansi|auto) id=$t ;;
-    *) if load_theme "$t" 2>/dev/null; then id="custom:glowup-$t"; else err "unknown Claude theme: $t (run: glowup claude to see the list)"; return 1; fi ;;
+    *) if load_theme "$t" 2>/dev/null; then id="custom:clawup-$t"; else err "unknown Claude theme: $t (run: cup claude to see the list)"; return 1; fi ;;
   esac
   has python3 || { err "python3 needed"; return 1; }
   backup "$CLAUDE_SETTINGS"
@@ -2563,7 +2581,7 @@ write_claude() {
   write_statusline
   write_claude_hook
   install_claude_hud
-  if claude_settings apply; then ok "claude → theme custom:glowup-$THEME · status line v3 · tmux activity badges · tips"
+  if claude_settings apply; then ok "claude → theme custom:clawup-$THEME · status line v3 · tmux activity badges · tips"
   else warn "claude themes written, but settings.json was not updated"; fi
   local cur; cur=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("theme",""))' "$CLAUDE_SETTINGS" 2>/dev/null)
   case "$cur" in
@@ -2577,7 +2595,7 @@ write_claude() {
 # ── orchestration ────────────────────────────────────────────────────────
 # ═════════════════════════════════════════════════════════════════════════
 apply_all() {
-  load_theme "$THEME" || { err "unknown theme '$THEME' — try: glowup list"; exit 1; }
+  load_theme "$THEME" || { err "unknown theme '$THEME' — try: cup list"; exit 1; }
   set_glyphs
   save_state
   [ "$DO_TMUX" = 1 ] && write_tmux
@@ -2596,8 +2614,8 @@ apply_all() {
 
 install_self() {
   mkdir -p "$BIN"
-  if [ "$SELF" != "$BIN/glowup" ]; then cp "$SELF" "$BIN/glowup" && chmod +x "$BIN/glowup"; fi
-  ok "glowup command → $BIN/glowup"
+  if [ "$SELF" != "$BIN/cup" ]; then cp "$SELF" "$BIN/cup" && chmod +x "$BIN/cup"; fi
+  ok "clawup command → $BIN/clawup"
   case ":$PATH:" in *":$BIN:"*) ;; *) warn "$BIN is not on your PATH yet (the bash/zsh/fish config adds it)" ;; esac
 }
 
@@ -2626,11 +2644,12 @@ cmd_install() {
     shift
   done
   banner
+  migrate_glowup
   if [ -z "$THEME" ]; then
     if [ "$ASSUME_YES" = 1 ] || ! tty_ok; then THEME=$DEFAULT_THEME
     else say "Pick your theme"; THEME=$(pick_theme); [ -z "$THEME" ] && THEME=$DEFAULT_THEME; fi
   fi
-  load_theme "$THEME" || { err "unknown theme '$THEME' — try: glowup list"; exit 1; }
+  load_theme "$THEME" || { err "unknown theme '$THEME' — try: cup list"; exit 1; }
   say "Theme: ${CB}$LABEL${C0}   icons: $ICONS   tools: $TOOL_GROUPS"
   if [ "$DO_DEPS" = 1 ]; then say "Checking toolchain"; install_tools; fi
   say "Writing config (backups → $BK)"
@@ -2652,7 +2671,7 @@ cmd_install() {
 
 cmd_theme() {
   local t="${1:-}"
-  [ -f "$STATE" ] || { warn "glowup isn't installed yet — running install"; cmd_install ${t:+--theme "$t"}; return; }
+  [ -f "$STATE" ] || { warn "clawup isn't installed yet — running install"; cmd_install ${t:+--theme "$t"}; return; }
   if [ "$t" = random ]; then
     set -- $THEMES; local n=$(( $(od -An -N2 -tu2 /dev/urandom | tr -d ' ') % $# + 1 )); eval "t=\${$n}"
   fi
@@ -2672,15 +2691,15 @@ doctor() {
   done
   tools_check
   say "Config"
-  if [ -f "$STATE" ]; then ok "theme: $THEME  icons: $ICONS"; else warn "not installed (run: glowup install)"; fi
-  [ -f "$CLAUDE_SETTINGS" ] && grep -q glowup "$CLAUDE_SETTINGS" && ok "claude settings use glowup" || warn "claude settings not using glowup"
-  [ -n "$TMUX_CONF" ] && grep -q '>>> glowup' "$TMUX_CONF" 2>/dev/null && ok "tmux sources glowup" || warn "tmux not configured"
-  grep -q '>>> glowup' "$BASHRC" 2>/dev/null && ok "bash sources glowup" || warn "bash not configured"
-  grep -q '>>> glowup' "$ZSHRC" 2>/dev/null && ok "zsh sources glowup" || warn "zsh not configured"
-  [ -f "$FISH_DIR/conf.d/glowup.fish" ] && ok "fish conf.d/glowup.fish present" || warn "fish not configured"
-  git config --global --get-all include.path 2>/dev/null | grep -qxF "$GLOWUP_GITCONFIG" && ok "git includes glowup (delta themed)" || warn "git not configured"
+  if [ -f "$STATE" ]; then ok "theme: $THEME  icons: $ICONS"; else warn "not installed (run: cup install)"; fi
+  [ -f "$CLAUDE_SETTINGS" ] && grep -q clawup "$CLAUDE_SETTINGS" && ok "claude settings use clawup" || warn "claude settings not using clawup"
+  [ -n "$TMUX_CONF" ] && grep -q '>>> clawup' "$TMUX_CONF" 2>/dev/null && ok "tmux sources clawup" || warn "tmux not configured"
+  grep -q '>>> clawup' "$BASHRC" 2>/dev/null && ok "bash sources clawup" || warn "bash not configured"
+  grep -q '>>> clawup' "$ZSHRC" 2>/dev/null && ok "zsh sources clawup" || warn "zsh not configured"
+  [ -f "$FISH_DIR/conf.d/clawup.fish" ] && ok "fish conf.d/clawup.fish present" || warn "fish not configured"
+  git config --global --get-all include.path 2>/dev/null | grep -qxF "$CLAWUP_GITCONFIG" && ok "git includes clawup (delta themed)" || warn "git not configured"
   if is_wsl; then
-    local f; f=$(wt_settings_path) && grep -q '"glowup"' "$f" && ok "Windows Terminal uses glowup scheme" || warn "Windows Terminal not configured"
+    local f; f=$(wt_settings_path) && grep -q '"clawup"' "$f" && ok "Windows Terminal uses clawup scheme" || warn "Windows Terminal not configured"
   else
     case "${COLORTERM:-}" in truecolor|24bit) ok "terminal reports truecolor" ;; *) warn "COLORTERM isn't truecolor — colours may look off" ;; esac
   fi
@@ -2689,32 +2708,32 @@ doctor() {
 
 uninstall() {
   banner
-  confirm "Remove glowup's config from tmux, bash, zsh, fish, starship, git, lazygit, btop, Windows Terminal and Claude Code?" || exit 0
+  confirm "Remove clawup's config from tmux, bash, zsh, fish, starship, git, lazygit, btop, Windows Terminal and Claude Code?" || exit 0
   if [ -n "$TMUX_CONF" ]; then
     backup "$TMUX_CONF"; strip_block "$TMUX_CONF"; ok "tmux block removed"
     [ -e "$BK/original/$(bk_name "$TMUX_CONF").absent" ] && [ ! -s "$TMUX_CONF" ] && rm -f "$TMUX_CONF"
   fi
   [ -f "$BASHRC" ] && { backup "$BASHRC"; strip_block "$BASHRC"; ok "bash block removed"; }
-  [ -f "$ZSHRC" ] && grep -q '>>> glowup' "$ZSHRC" && { backup "$ZSHRC"; strip_block "$ZSHRC"; ok "zsh block removed"; }
-  rm -f "$FISH_DIR/conf.d/glowup.fish" && ok "fish config removed"
+  [ -f "$ZSHRC" ] && grep -q '>>> clawup' "$ZSHRC" && { backup "$ZSHRC"; strip_block "$ZSHRC"; ok "zsh block removed"; }
+  rm -f "$FISH_DIR/conf.d/clawup.fish" && ok "fish config removed"
   local sname; sname=$(bk_name "$STARSHIP_TOML")
   if [ -f "$BK/original/$sname" ]; then cp -p "$BK/original/$sname" "$STARSHIP_TOML"; ok "starship.toml restored"
   elif [ -e "$BK/original/$sname.absent" ]; then rm -f "$STARSHIP_TOML"; ok "starship.toml removed"; fi
-  if has git && git config --global --get-all include.path 2>/dev/null | grep -qxF "$GLOWUP_GITCONFIG"; then
+  if has git && git config --global --get-all include.path 2>/dev/null | grep -qxF "$CLAWUP_GITCONFIG"; then
     backup "$HOME/.gitconfig"
-    git config --global --fixed-value --unset-all include.path "$GLOWUP_GITCONFIG" 2>/dev/null \
-      || git config --global --unset-all include.path "^$(printf '%s' "$GLOWUP_GITCONFIG" | sed 's/[.[\*^$/]/\\&/g')\$"
+    git config --global --fixed-value --unset-all include.path "$CLAWUP_GITCONFIG" 2>/dev/null \
+      || git config --global --unset-all include.path "^$(printf '%s' "$CLAWUP_GITCONFIG" | sed 's/[.[\*^$/]/\\&/g')\$"
     ok "git include removed"
   fi
   managed_or_absent "$LAZYGIT_CFG" && rm -f "$LAZYGIT_CFG"
-  rm -f "$BTOP_DIR/themes/glowup.theme"
-  [ -f "$BTOP_DIR/btop.conf" ] && sed -i.glowup.bak 's|^color_theme = "glowup"|color_theme = "Default"|' "$BTOP_DIR/btop.conf" && rm -f "$BTOP_DIR/btop.conf.glowup.bak"
+  rm -f "$BTOP_DIR/themes/clawup.theme"
+  [ -f "$BTOP_DIR/btop.conf" ] && sed -i.clawup.bak 's|^color_theme = "clawup"|color_theme = "Default"|' "$BTOP_DIR/btop.conf" && rm -f "$BTOP_DIR/btop.conf.clawup.bak"
   load_theme "${THEME:-$DEFAULT_THEME}" >/dev/null 2>&1 || load_theme "$DEFAULT_THEME"
-  [ "$DO_WT" = 1 ] && is_wsl && { f=$(wt_settings_path) && grep -q '"glowup"' "$f"; } && write_wt remove
+  [ "$DO_WT" = 1 ] && is_wsl && { f=$(wt_settings_path) && grep -q '"clawup"' "$f"; } && write_wt remove
   claude_settings remove && ok "claude settings cleaned"
-  rm -f "$CLAUDE_DIR"/themes/glowup-*.json "$STATUSLINE" "$CLAUDE_HOOK"
-  rm -f "$GDIR"/tmux.conf "$GDIR"/tmux-theme.conf "$GDIR"/fish-theme.fish "$GDIR"/bash-theme.bash "$GDIR"/glowup.bash "$GDIR"/glowup.zsh "$MODES_FILE" \
-        "$GLOWUP_GITCONFIG" "$GDIR"/palette.env "$STATE" "$BIN/glowup"
+  rm -f "$CLAUDE_DIR"/themes/clawup-*.json "$STATUSLINE" "$CLAUDE_HOOK"
+  rm -f "$GDIR"/tmux.conf "$GDIR"/tmux-theme.conf "$GDIR"/fish-theme.fish "$GDIR"/bash-theme.bash "$GDIR"/clawup.bash "$GDIR"/clawup.zsh "$MODES_FILE" \
+        "$CLAWUP_GITCONFIG" "$GDIR"/palette.env "$STATE" "$BIN/cup"
   ok "done — backups kept in $BK (installed tools were left in place)"
   has claude && say "Animated themes stay installed; remove with: claude plugin uninstall hacker-terminal theme-pack"
 }
@@ -2724,7 +2743,7 @@ summary() {
 
 ${CP}${CB}  ✦ all set!${C0}
 
-  ${CB}Claude Code${C0}  restart it · /theme lists every glowup-* theme + animated Hacker,
+  ${CB}Claude Code${C0}  restart it · /theme lists every clawup-* theme + animated Hacker,
                  Sakura, Voltage, Royal, Crunch, Xody · status line v3
                  tmux tabs show Claude's state: ✻ working  ◆ needs you  ✓ done
   ${CB}tmux${C0}         prefix is ${CB}Ctrl-a${C0} (Ctrl-b still works)
@@ -2734,44 +2753,44 @@ ${CP}${CB}  ✦ all set!${C0}
                  T  theme picker popup         P  scratch shell popup     r  reload
   ${CB}shells${C0}       t (tmux session for this folder) · cc/ccc/ccr (claude) · th (theme)
                  ls/ll/lt → eza · cat → bat · vim → nvim · lg → lazygit · z → zoxide
-  ${CB}tools${C0}        glowup tools --check     ${CD}# what's missing vs. your reference setup${C0}
-  ${CB}switch${C0}       glowup theme            ${CD}# picker${C0}
-                 glowup theme dracula    glowup theme random
+  ${CB}tools${C0}        cup tools --check     ${CD}# what's missing vs. your reference setup${C0}
+  ${CB}switch${C0}       cup theme            ${CD}# picker${C0}
+                 cup theme dracula    cup theme random
 
-  ${CD}Icons need a Nerd Font in your terminal: run 'glowup font' or re-run with --plain.${C0}
+  ${CD}Icons need a Nerd Font in your terminal: run 'cup font' or re-run with --plain.${C0}
 EOF
 }
 
 usage() {
   cat <<EOF
-glowup $VERSION — rebuild & theme your terminal: tools, shells, tmux, Claude Code
+clawup $VERSION — rebuild & theme your terminal: tools, shells, tmux, Claude Code
 
 usage:
-  glowup                         glowup fetch (installs on first run)
-  glowup install [options]       --theme NAME   --tools=core,cli,dev,cloud,net,gui
+  cup                            cup fetch (installs on first run)
+  cup install [options]       --theme NAME   --tools=core,cli,dev,cloud,net,gui
                                  --minimal (core tools only)   --plain   -y
                                  --no-tools --no-tmux --no-bash --no-zsh --no-fish
                                  --no-claude --no-git --no-apps --no-wt --no-plugins
-  glowup tools [GROUP…]          install the toolchain (default: all groups)
-  glowup tools --check | --list  show what's missing / what each group holds
-  glowup theme [NAME|random]     switch theme everywhere
-  glowup list                    list themes
-  glowup preview NAME            preview a theme
-  glowup font                    install JetBrainsMono Nerd Font
-  glowup claude [NAME]           set only Claude Code's theme (picker if none):
-                                 glowup-<palette>, hacker, sakura, voltage, royal,
+  cup tools [GROUP…]          install the toolchain (default: all groups)
+  cup tools --check | --list  show what's missing / what each group holds
+  cup theme [NAME|random]     switch theme everywhere
+  cup list                    list themes
+  cup preview NAME            preview a theme
+  cup font                    install JetBrainsMono Nerd Font
+  cup claude [NAME]           set only Claude Code's theme (picker if none):
+                                 clawup-<palette>, hacker, sakura, voltage, royal,
                                  crunch, xody, dark, light …
-  glowup plugins                 install the animated Claude themes (hacker, sakura,
+  cup plugins                 install the animated Claude themes (hacker, sakura,
                                  voltage, royal, crunch, xody) — pick them in /theme
-  glowup buddy [top|side|off|on] Clawd on top of / beside the Claude Code status line
-  glowup mode [NAME…|all|off]    Clawd modes, rotating every 5 min: $MODES_ALL
-  glowup prompt [minimal|powerline|custom]  starship prompt: one plain line, the powerline blocks, or yours
-  glowup customize               one menu for all of it: theme, Claude theme, prompt, Clawd, modes, icons
-  glowup customize build         design your shell prompt step by step, with a live preview
-  glowup fetch [clawd|IMG] [-w N] [--ascii] [--animate spin|rainbow|wave]
+  cup buddy [top|side|off|on] Clawd on top of / beside the Claude Code status line
+  cup mode [NAME…|all|off]    Clawd modes, rotating every 5 min: $MODES_ALL
+  cup prompt [minimal|powerline|custom]  starship prompt: one plain line, the powerline blocks, or yours
+  cup customize               one menu for all of it: theme, Claude theme, prompt, Clawd, modes, icons
+  cup customize build         design your shell prompt step by step, with a live preview
+  cup fetch [clawd|IMG] [-w N] [--ascii] [--animate spin|rainbow|wave]
                                  system info beside your OS logo, Clawd, or any picture
-  glowup doctor                  check your setup
-  glowup uninstall [-y]          remove glowup's changes (keeps installed tools)
+  cup doctor                  check your setup
+  cup uninstall [-y]          remove clawup's changes (keeps installed tools)
 
 themes: $THEMES
 tool groups: $TOOL_GROUPS_ALL
@@ -2789,7 +2808,7 @@ case "${1:-}" in
   doctor) doctor ;;
   uninstall) case "${2:-}" in -y|--yes) ASSUME_YES=1 ;; esac; uninstall ;;
   -h|--help|help) usage ;;
-  -v|--version) echo "glowup $VERSION" ;;
+  -v|--version) echo "clawup $VERSION" ;;
   plugins) install_claude_plugins ;;
   mode|modes) shift; cmd_mode "$@" ;;
   prompt) cmd_prompt "${2:-}" ;;
@@ -2799,7 +2818,7 @@ case "${1:-}" in
   fetch) shift; cmd_fetch "$@" ;;
   claude) cmd_claude_theme "${2:-}" ;;
   buddy) case "${2:-}" in
-           off) mkdir -p "$GDIR"; : > "$GDIR/buddy-off"; ok "Clawd is off (glowup buddy on to bring him back)" ;;
+           off) mkdir -p "$GDIR"; : > "$GDIR/buddy-off"; ok "Clawd is off (cup buddy on to bring him back)" ;;
            on|"") rm -f "$GDIR/buddy-off"; ok "Clawd is back" ;;
            top|side) mkdir -p "$GDIR"; rm -f "$GDIR/buddy-off"; printf '%s' "$2" > "$GDIR/buddy-pos"
                      ok "Clawd sits $( [ "$2" = top ] && echo on top of || echo beside ) your status line" ;;

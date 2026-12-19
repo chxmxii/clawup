@@ -1,37 +1,37 @@
-# ✦ glowup
+# ✦ clawup
 
 One script to rebuild and theme a terminal: toolchain, shells, tmux, prompt and Claude Code — all switched together with one command.
 
-![glowup in Rosé Pine: tmux bar with Claude activity badges, starship prompt and the Claude Code status line](docs/hero.svg)
+![clawup in Rosé Pine: tmux bar with Claude activity badges, starship prompt and the Claude Code status line](docs/hero.svg)
 
-**[chxmxii.github.io/glowup](https://chxmxii.github.io/glowup)** · install:
+**[chxmxii.github.io/clawup](https://chxmxii.github.io/clawup)** · install:
 
 ```bash
-curl -fsSL https://chxmxii.github.io/glowup/install.sh | bash
-curl -fsSL https://chxmxii.github.io/glowup/install.sh | bash -s -- --theme nord -y   # options go to glowup install
+curl -fsSL https://chxmxii.github.io/clawup/install.sh | bash
+curl -fsSL https://chxmxii.github.io/clawup/install.sh | bash -s -- --theme nord -y   # options go to cup install
 ```
 
 ```bash
-./glowup.sh                     # pick a theme and install (first run, from a clone)
-glowup theme [name|random]      # switch theme everywhere
-glowup claude [name]            # switch only Claude Code (hacker, sakura, glowup-nord …)
-glowup mode [name…|all|off]     # Clawd modes: beer, rapper, killer, doomsday, dune, explicit
-glowup prompt minimal|powerline  # one-line prompt (folder branch ❯) or the powerline blocks
-glowup customize                # one menu for everything: theme, Claude theme, prompt, Clawd, modes, icons
-glowup customize build          # design your prompt step by step, with a live preview beside every choice
-glowup                          # = glowup fetch: system info beside your OS logo (Fedora, macOS, Ubuntu…)
-glowup fetch [clawd|img] [-w N] [--ascii]  # … or beside Clawd, or any picture as terminal art
-glowup fetch --animate spin|rainbow|wave  # … and make the logo move until you press a key
-glowup tools [--check|--list]   # install / audit the toolchain
-glowup doctor                   # check setup
-glowup uninstall                # remove glowup's changes (backups kept)
+./clawup.sh                     # pick a theme and install (first run, from a clone)
+cup theme [name|random]      # switch theme everywhere
+cup claude [name]            # switch only Claude Code (hacker, sakura, clawup-nord …)
+cup mode [name…|all|off]     # Clawd modes: beer, rapper, killer, doomsday, dune, explicit
+cup prompt minimal|powerline  # one-line prompt (folder branch ❯) or the powerline blocks
+cup customize                # one menu for everything: theme, Claude theme, prompt, Clawd, modes, icons
+cup customize build          # design your prompt step by step, with a live preview beside every choice
+cup                             # = cup fetch: system info beside your OS logo (Fedora, macOS, Ubuntu…)
+cup fetch [clawd|img] [-w N] [--ascii]  # … or beside Clawd, or any picture as terminal art
+cup fetch --animate spin|rainbow|wave  # … and make the logo move until you press a key
+cup tools [--check|--list]   # install / audit the toolchain
+cup doctor                   # check setup
+cup uninstall                # remove clawup's changes (backups kept)
 ```
 
 ## Claude Code
 
 - **Custom theme** per palette (~70 colour tokens: prompt, diffs, shimmer, subagents, ultrathink rainbow) — `/theme` lists them all
 - **Status line v3** — model · folder (links to the repo) · branch with staged/modified/untracked and ahead/behind · PR link and review state · worktree, agent, output style, vim mode · session name and prompt-cache countdown on the right · heat-gradient context bar with token count · cost, lines changed, session time · 5h/7d usage limits with reset countdown · effort. Adapts to narrow terminals.
-- **Clawd lives on your status line** — Claude Code's own mascot, in his real colour and shape, standing on top of the status line (`glowup buddy side` puts him beside it, `glowup buddy off` hides him). He reacts to what Claude is doing:
+- **Clawd lives on your status line** — Claude Code's own mascot, in his real colour and shape, standing on top of the status line (`cup buddy side` puts him beside it, `cup buddy off` hides him). He reacts to what Claude is doing:
 
   <p><img src="docs/clawd/reel.gif" alt="Clawd working, needing you, done, dancing, smoking, napping, recharging and out of usage"></p>
 
@@ -49,7 +49,7 @@ glowup uninstall                # remove glowup's changes (backups kept)
   <tr><td align="center"><img src="docs/clawd/smoke.gif" alt="smoke break in shades 😎"><br><sub>smoke break in shades 😎</sub></td></tr>
   </table>
 
-- **Clawd modes** — `glowup mode beer dune` (or `all`, `off`; plain `glowup mode` lists them). Enabled modes take turns every 5 minutes; each puts a costume and props on Clawd, gives him his own idle routine and adds its spinner verbs:
+- **Clawd modes** — `cup mode beer dune` (or `all`, `off`; plain `cup mode` lists them). Enabled modes take turns every 5 minutes; each puts a costume and props on Clawd, gives him his own idle routine and adds its spinner verbs:
   - **beer** — a foamy mug, sips, rosy cheeks, bubbles
   - **rapper** — gold chain, bobs to the beat with ♪ notes, mic drop when Claude is done
   - **killer** — hockey mask, a knife that catches the light, a slow stalk
@@ -65,18 +65,18 @@ glowup uninstall                # remove glowup's changes (backups kept)
 
   <sub>Every GIF is rendered from the real status line: <code>python3 tools/clawd2gif.py</code> (or name some: <code>… beer dune</code>; on macOS add <code>CLAWD_FONT=/System/Library/Fonts/Menlo.ttc</code>).</sub>
 
-- **[claude-hud](https://github.com/jarrodwatts/claude-hud)** (MIT) — installed as a plugin; its live tool, subagent and todo lines appear under glowup's status line (glowup keeps drawing the model, git, context and limits). Needs Node 22.18+; `CLAUDE_HUD_DISABLE=1` hides it for a session.
+- **[claude-hud](https://github.com/jarrodwatts/claude-hud)** (MIT) — installed as a plugin; its live tool, subagent and todo lines appear under clawup's status line (clawup keeps drawing the model, git, context and limits). Needs Node 22.18+; `CLAUDE_HUD_DISABLE=1` hides it for a session.
 - **Live activity in tmux tabs** via Claude Code hooks: `✻` working · `◆` needs you · `✓` done
-- **Animated themes** — installs [CodySpooner/ClaudeCodeThemes](https://github.com/CodySpooner/ClaudeCodeThemes) (MIT): **Hacker** (matrix rain + boot banner) from `hacker-terminal`, and **Sakura, Voltage, Royal, Crunch, Xody** from `theme-pack`. Pick them in `/theme`; glowup leaves an animated pick alone when you switch palettes. `glowup plugins` installs them on their own, `--no-plugins` skips them.
-- glowup tips in the spinner, extra spinner verbs; tmux `prefix a` / `prefix A` open Claude in a split / window
+- **Animated themes** — installs [CodySpooner/ClaudeCodeThemes](https://github.com/CodySpooner/ClaudeCodeThemes) (MIT): **Hacker** (matrix rain + boot banner) from `hacker-terminal`, and **Sakura, Voltage, Royal, Crunch, Xody** from `theme-pack`. Pick them in `/theme`; clawup leaves an animated pick alone when you switch palettes. `cup plugins` installs them on their own, `--no-plugins` skips them.
+- clawup tips in the spinner, extra spinner verbs; tmux `prefix a` / `prefix A` open Claude in a split / window
 
 ## Themes
 
-16 palettes, switched everywhere at once with `glowup theme <name>` (or `prefix T` in tmux):
+16 palettes, switched everywhere at once with `cup theme <name>` (or `prefix T` in tmux):
 
 catppuccin-mocha · catppuccin-latte · tokyo-night · dracula · gruvbox · nord · rose-pine · rose-pine-dawn · kanagawa · synthwave · everforest · one-dark · solarized-dark · ayu-mirage · github-dark · monokai-pro
 
-![all glowup themes](docs/themes.svg)
+![all clawup themes](docs/themes.svg)
 
 ## What it covers
 
@@ -95,6 +95,6 @@ catppuccin-mocha · catppuccin-latte · tokyo-night · dracula · gruvbox · nor
 
 Install options: `--theme NAME`, `--tools=core,dev`, `--minimal`, `--plain` (no Nerd Font icons), `-y`, and `--no-{tools,tmux,bash,zsh,fish,claude,git,apps,wt,plugins}`.
 
-Safe to re-run: every file it touches is backed up to `~/.config/glowup/backups/`, and it only edits its own `# >>> glowup >>>` blocks. Icons need a Nerd Font (`glowup font`).
+Safe to re-run: every file it touches is backed up to `~/.config/clawup/backups/`, and it only edits its own `# >>> clawup >>>` blocks. Icons need a Nerd Font (`cup font`).
 
-Screenshots are rendered from the real `glowup preview` output: `python3 tools/ansi2svg.py [theme]`.
+Screenshots are rendered from the real `cup preview` output: `python3 tools/ansi2svg.py [theme]`.
