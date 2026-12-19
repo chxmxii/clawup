@@ -19,7 +19,7 @@
 
 set -u
 
-VERSION="2.15.0"
+VERSION="2.16.0"
 THEMES="catppuccin-mocha catppuccin-latte tokyo-night dracula gruvbox nord rose-pine rose-pine-dawn kanagawa synthwave everforest one-dark solarized-dark ayu-mirage github-dark monokai-pro"
 DEFAULT_THEME="catppuccin-mocha"
 TOOL_GROUPS_ALL="core cli dev cloud net gui"
@@ -27,7 +27,8 @@ TOOL_GROUPS_ALL="core cli dev cloud net gui"
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 GDIR="$CFG/glowup"
 STATE="$GDIR/state"
-PROMPT_FILE="$GDIR/prompt"   # "minimal" → one-line starship prompt (glowup prompt)
+PROMPT_FILE="$GDIR/prompt"   # "minimal" / "custom" → starship prompt style (glowup prompt, glowup customize build)
+PROMPT_BUILD="$GDIR/prompt-build"   # the answers from glowup customize build
 BK="$GDIR/backups"
 TS="$(date +%Y%m%d-%H%M%S)"
 BIN="$HOME/.local/bin"
@@ -1223,7 +1224,9 @@ EOF
   tpl=${tpl//@CLOCK@/$I_CLOCK}; tpl=${tpl//@APPLE@/$I_APPLE}; tpl=${tpl//@LINUX@/$I_LINUX}
   tpl=${tpl//@FEDORA@/${I_FEDORA:-$I_LINUX}}; tpl=${tpl//@K8S@/$I_K8S}; tpl=${tpl//@AWS@/$I_AWS}; tpl=${tpl//@TF@/$I_TF}
   tpl=${tpl//@OS_DISABLED@/$OS_DISABLED}
-  if [ "$(cat "$PROMPT_FILE" 2>/dev/null)" = minimal ]; then   # glowup prompt minimal: one plain line
+  if [ "$(cat "$PROMPT_FILE" 2>/dev/null)" = custom ] && [ -f "$PROMPT_BUILD" ]; then tpl=$(build_prompt_toml); tpl="$tpl
+"
+  elif [ "$(cat "$PROMPT_FILE" 2>/dev/null)" = minimal ]; then   # glowup prompt minimal: one plain line
     IFS= read -r -d '' tpl <<'EOF'
 "$schema" = 'https://starship.rs/config-schema.json'
 # managed by glowup — glowup prompt powerline | minimal
@@ -2012,6 +2015,193 @@ cmd_mode() {
   else ok "Clawd modes off"; fi
 }
 
+# glowup fetch [IMAGE] [-w COLS] [--ascii] — fastfetch beside Clawd, or beside any picture turned into terminal art
+img2term() { # img2term FILE COLS blocks|ascii → coloured text (chafa if installed, else python3 + Pillow)
+  if [ "$3" = blocks ] && has chafa; then chafa -f symbols --symbols block+border+space -s "${2}x" "$1"; return; fi
+  has python3 || { err "glowup fetch needs chafa or python3 (with Pillow) to draw pictures"; return 1; }
+  python3 - "$1" "$2" "$3" <<'PYEOF'
+import sys
+try:
+    from PIL import Image
+except ImportError:
+    sys.exit("glowup fetch: install chafa (glowup tools cli) or Pillow (pip install pillow) to draw pictures")
+path, cols, mode = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+im = Image.open(path).convert("RGBA")
+rows = max(1, round(cols * im.height / im.width / 2))          # a terminal cell is about twice as tall as wide
+fg = lambda p: "\033[38;2;%d;%d;%dm" % p[:3]
+out = []
+if mode == "ascii":
+    ramp = " .:-=+*#%@"
+    im = im.resize((cols, rows), Image.LANCZOS)
+    for y in range(rows):
+        line = ""
+        for x in range(cols):
+            p = im.getpixel((x, y))
+            if p[3] < 64: line += " "; continue
+            lum = (0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2]) / 255
+            line += fg(p) + ramp[min(len(ramp) - 1, int(lum * len(ramp)))]
+        out.append(line + "\033[0m")
+else:                                                          # half blocks: two pixels per cell, ▀ = top, background = bottom
+    im = im.resize((cols, rows * 2), Image.LANCZOS)
+    for y in range(0, rows * 2, 2):
+        line = ""
+        for x in range(cols):
+            t, b = im.getpixel((x, y)), im.getpixel((x, y + 1))
+            if t[3] < 64 and b[3] < 64: line += "\033[0m "
+            elif b[3] < 64: line += "\033[0m" + fg(t) + "▀"
+            elif t[3] < 64: line += "\033[0m" + fg(b) + "▄"
+            else: line += fg(t) + "\033[48;2;%d;%d;%dm▀" % b[:3]
+        out.append(line + "\033[0m")
+print("\n".join(out))
+PYEOF
+}
+cmd_fetch() {
+  local img="" cols=36 mode=blocks logo
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -w|--width) cols=${2:-36}; shift ;;
+      --width=*) cols=${1#*=} ;;
+      --ascii) mode=ascii ;;
+      -h|--help) printf 'glowup fetch [IMAGE] [-w COLS] [--ascii]   system info beside Clawd, or beside any picture\n'; return 0 ;;
+      *) img=$1 ;;
+    esac
+    shift
+  done
+  case "$cols" in ''|*[!0-9]*) err "width must be a number of columns"; return 1 ;; esac
+  load_theme "${THEME:-$DEFAULT_THEME}" >/dev/null 2>&1
+  logo=$(mktemp); trap 'rm -f "$logo"' RETURN
+  if [ -n "$img" ]; then
+    [ -r "$img" ] || { err "can't read $img"; return 1; }
+    img2term "$img" "$cols" "$mode" > "$logo" || return 1
+  else   # Clawd, his sprite at 2×: every quarter block becomes a full one
+    local O=$'\033[38;2;215;119;87m' Z=$'\033[0m'
+    printf '%s\n' "$O      ████████████████████████$Z" "$O      ████  ████████████  ████$Z" \
+      "$O  ████████████████████████████████$Z" "$O      ████████████████████████$Z" "$O        ██  ██        ██  ██$Z" > "$logo"
+  fi
+  local w h; h=$(wc -l < "$logo"); w=$(sed $'s/\033\\[[0-9;]*m//g' "$logo" | awk '{ n = length($0); if (n > m) m = n } END { print m + 0 }')
+  if has fastfetch; then
+    fastfetch --file-raw "$logo" --logo-width "$w" --logo-height "$h" --logo-padding-right 3 \
+      --color-keys "38;2;$(hexrgb "$ACCENT")" --color-title "38;2;$(hexrgb "$ACCENT2")" --pipe false
+  else   # no fastfetch: the picture and a few lines of our own
+    cat "$logo"
+    printf '\n  %s%s@%s%s  %s · %s · up %s\n' "$(fgc "$ACCENT")" "$USER" "$(hostname)" "$C0" "$(uname -sr)" "${SHELL##*/}" "$(uptime 2>/dev/null | sed 's/.*up *//; s/, *[0-9]* user.*//')"
+  fi
+}
+
+# ── prompt builder (glowup customize build): answers in $PROMPT_BUILD → a starship.toml ──
+PB_SEGS_ALL="os name host dir git langs cloud duration time"
+build_prompt_toml() { # → starship.toml text (without the palette values) from $PROMPT_BUILD
+  local PB_STYLE=round PB_SEGS="name dir git" PB_NAME="" PB_LINES=1 PB_SYM="❯"
+  . "$PROMPT_BUILD"
+  [ "$ICONS" = nerd ] || [ "$PB_STYLE" = plain ] || PB_STYLE=plain   # block ends need a Nerd Font
+  local fmt="" conf="" i=0 seg bgs="c1 c2 c3 c4" bg fgc st prev="" n
+  set -- $PB_SEGS; n=$#
+  for seg in $PB_SEGS; do
+    bg=$(set -- $bgs; shift $(( i % 4 )); echo "$1"); fgc=base; case $bg in c3|c4) fgc=text ;; esac
+    if [ "$PB_STYLE" = plain ]; then   # plain text needs bright colours, not the dark block surfaces
+      st="bold fg:$(set -- c1 c2 green yellow cyan magenta orange blue red; shift $(( i % 9 )); echo "$1")"; [ $i -gt 0 ] && fmt="$fmt "
+    else st="bg:$bg fg:$fgc"
+      if [ $i = 0 ]; then [ "$PB_STYLE" = round ] && fmt="[$RL](fg:$bg)"
+      else fmt="$fmt[$( [ "$PB_STYLE" = round ] && printf '%s' "$RR" || printf '\356\202\260')](fg:$prev bg:$bg)"; fi
+    fi
+    local pad=" "; [ "$PB_STYLE" = plain ] && pad=""
+    case $seg in
+      os)    fmt="$fmt\$os"; conf="$conf
+[os]
+disabled = false
+style = \"$st\"
+format = '[$pad\$symbol$pad](\$style)'
+[os.symbols]
+Macos = \"$I_APPLE\"
+Linux = \"$I_LINUX\"
+Fedora = \"${I_FEDORA:-$I_LINUX}\"
+Ubuntu = \"$I_LINUX\"
+Debian = \"$I_LINUX\"
+Arch = \"$I_LINUX\"" ;;
+      name)  if [ -n "$PB_NAME" ]; then fmt="$fmt[$pad$PB_NAME$pad]($st)"
+             else fmt="$fmt\$username"; conf="$conf
+[username]
+show_always = true
+style_user = \"$st\"
+style_root = \"$st\"
+format = '[$pad\$user$pad](\$style)'"; fi ;;
+      host)  fmt="$fmt\$hostname"; conf="$conf
+[hostname]
+ssh_only = false
+style = \"$st\"
+format = '[$pad\$hostname$pad](\$style)'" ;;
+      dir)   fmt="$fmt\$directory"; conf="$conf
+[directory]
+style = \"$st\"
+format = '[$pad\$path$pad](\$style)'
+truncation_length = 3
+truncation_symbol = \"…/\"
+truncate_to_repo = false" ;;
+      git)   fmt="$fmt\$git_branch\$git_status"; conf="$conf
+[git_branch]
+symbol = \"$I_GIT\"
+style = \"$st\"
+format = '[$pad\$symbol\$branch](\$style)'
+[git_status]
+style = \"$st\"
+format = '[( \$all_status\$ahead_behind)$pad](\$style)'" ;;
+      langs) fmt="$fmt\$nodejs\$python\$rust\$golang"; local l; for l in nodejs python rust golang; do conf="$conf
+[$l]
+style = \"$st\"
+format = '[$pad\$symbol(\$version)$pad](\$style)'"; done ;;
+      cloud) fmt="$fmt\$aws\$kubernetes"; conf="$conf
+[aws]
+style = \"$st\"
+format = '[$pad\$symbol(\$region)$pad](\$style)'
+[kubernetes]
+disabled = false
+style = \"$st\"
+format = '[$pad\$symbol\$context$pad](\$style)'" ;;
+      duration) fmt="$fmt\$cmd_duration"; conf="$conf
+[cmd_duration]
+min_time = 2000
+style = \"$st\"
+format = '[$pad\$duration$pad](\$style)'" ;;
+      time)  fmt="$fmt\$time"; conf="$conf
+[time]
+disabled = false
+time_format = \"%R\"
+style = \"$st\"
+format = '[$pad\$time$pad](\$style)'" ;;
+    esac
+    prev=$bg; i=$((i + 1))
+  done
+  [ "$PB_STYLE" = plain ] || [ $n = 0 ] || fmt="$fmt[$( [ "$PB_STYLE" = round ] && printf '%s' "$RR" || printf '\356\202\260')](fg:$prev)"
+  if [ "$PB_LINES" = 2 ]; then fmt="$fmt\$line_break"; else fmt="$fmt "; fi
+  printf '%s\n' "\"\$schema\" = 'https://starship.rs/config-schema.json'" "# managed by glowup — rebuild with: glowup customize build" \
+    "add_newline = $( [ "$PB_LINES" = 2 ] && echo true || echo false )" "command_timeout = 800" 'palette = "glowup"' \
+    "format = \"\"\"$fmt\$character\"\"\"" "$conf" "" "[character]" \
+    "success_symbol = '[$PB_SYM](bold fg:green)'" "error_symbol = '[$PB_SYM](bold fg:red)'" "vimcmd_symbol = '[❮](bold fg:green)'" "" "[palettes.glowup]"
+}
+cmd_build() { # glowup customize build — design the shell prompt step by step
+  tty_ok || { err "glowup customize build needs a terminal"; return 1; }
+  load_theme "${THEME:-$DEFAULT_THEME}" >/dev/null 2>&1; set_glyphs
+  local style segs name lines sym
+  style=$(ask "style" "round     ( blocks with round ends )" "sharp     ( blocks with arrows )" "plain     ( coloured text, no blocks )") || return 0; style=${style%% *}
+  if has fzf; then
+    segs=$(printf '%s\n' "os        distro icon" "name      your name, or any text" "host      machine name" "dir       folder" "git       branch and status" \
+      "langs     node / python / rust / go versions" "cloud     aws region, kubernetes context" "duration  how long the last command took" "time      clock" \
+      | fzf --multi --nth=1 --height=50% --layout=reverse --border=rounded --prompt="segments (tab = pick, enter = done) ❯ " --header="in this order; leave empty for the defaults" | awk '{print $1}' | tr '\n' ' ')
+  else read -r -p "segments, in order ($PB_SEGS_ALL) [name dir git]: " segs < /dev/tty; fi
+  segs=$(echo ${segs:-name dir git})
+  name=""
+  case " $segs " in *" name "*) read -r -p "name to show (enter = your username): " name < /dev/tty ;; esac
+  name=${name//\"/}; name=${name//\'/}; name=${name//]/}; name=${name//[/}   # it goes inside TOML and starship's [text](style)
+  lines=$(ask "layout" "1  one line" "2  two lines (symbol below)") || return 0; lines=${lines%% *}
+  sym=$(ask "prompt symbol" "❯" "➜" "λ" "›" "\$" "→" ">") || return 0
+  mkdir -p "$GDIR"
+  printf 'PB_STYLE=%q\nPB_SEGS=%q\nPB_NAME=%q\nPB_LINES=%q\nPB_SYM=%q\n' "$style" "$segs" "$name" "$lines" "$sym" > "$PROMPT_BUILD"
+  printf 'custom\n' > "$PROMPT_FILE"
+  write_starship
+  if has starship; then printf '\n  preview:\n\n'; STARSHIP_SHELL= starship prompt | sed 's/^/  /'; printf '\n\n'; fi
+  ok "prompt built ${CD}(open a new shell · glowup customize build to change it · glowup prompt powerline|minimal to go back)${C0}"
+}
+
 # glowup customize — one menu over every setting; each pick runs the matching glowup command
 ask() { # ask "question" option… → the picked option on stdout (fzf, else a numbered list)
   local q=$1; shift
@@ -2025,7 +2215,7 @@ cmd_customize() {
   while :; do
     [ -f "$STATE" ] && . "$STATE"
     local prompt=powerline buddy=top modes
-    [ "$(cat "$PROMPT_FILE" 2>/dev/null)" = minimal ] && prompt=minimal
+    prompt=$(cat "$PROMPT_FILE" 2>/dev/null); prompt=${prompt:-powerline}
     [ -f "$GDIR/buddy-pos" ] && buddy=$(cat "$GDIR/buddy-pos"); [ -f "$GDIR/buddy-off" ] && buddy=off
     modes=$(enabled_modes | tr '\n' ' '); modes=${modes% }
     pick=$(ask "customize" \
@@ -2039,7 +2229,7 @@ cmd_customize() {
     case "$pick" in
       theme*)  bash "$self" theme ;;
       claude*) bash "$self" claude ;;
-      prompt*) v=$(ask prompt minimal powerline) && bash "$self" prompt "$v" ;;
+      prompt*) v=$(ask prompt minimal powerline "build…") && case $v in build*) bash "$self" customize build ;; *) bash "$self" prompt "$v" ;; esac ;;
       "clawd "*) v=$(ask clawd top side off) && bash "$self" buddy "$v" ;;
       "clawd modes"*)
         if has fzf; then v=$(printf '%s\n' off $MODES_ALL | fzf --multi --height=40% --layout=reverse --border=rounded --prompt="modes (tab = pick several) ❯ ")
@@ -2053,10 +2243,12 @@ cmd_customize() {
 
 # glowup prompt [powerline|minimal] — the starship prompt style
 cmd_prompt() {
+  local v
   case "${1:-}" in
     minimal) mkdir -p "$GDIR"; printf 'minimal\n' > "$PROMPT_FILE" ;;
     powerline) rm -f "$PROMPT_FILE" ;;
-    "") say "Prompt: $( [ "$(cat "$PROMPT_FILE" 2>/dev/null)" = minimal ] && echo minimal || echo powerline )  ${CD}(glowup prompt powerline|minimal)${C0}"; return 0 ;;
+    "") v=$(cat "$PROMPT_FILE" 2>/dev/null); say "Prompt: ${v:-powerline}  ${CD}(glowup prompt powerline|minimal · glowup customize build)${C0}"; return 0 ;;
+    custom) [ -f "$PROMPT_BUILD" ] || { err "nothing built yet — run: glowup customize build"; return 1; }; printf 'custom\n' > "$PROMPT_FILE" ;;
     *) err "unknown prompt style '$1' — powerline or minimal"; return 1 ;;
   esac
   load_theme "${THEME:-$DEFAULT_THEME}" || return 1; set_glyphs; write_starship
@@ -2429,6 +2621,8 @@ usage:
   glowup mode [NAME…|all|off]    Clawd modes, rotating every 5 min: $MODES_ALL
   glowup prompt [minimal|powerline]  starship prompt: one plain line, or the powerline blocks
   glowup customize               one menu for all of it: theme, Claude theme, prompt, Clawd, modes, icons
+  glowup customize build         design your shell prompt: style (round / arrows / plain), segments, name, symbol
+  glowup fetch [IMG] [-w N] [--ascii]  system info beside Clawd, or any picture as terminal art
   glowup doctor                  check your setup
   glowup uninstall [-y]          remove glowup's changes (keeps installed tools)
 
@@ -2452,7 +2646,8 @@ case "${1:-}" in
   plugins) install_claude_plugins ;;
   mode|modes) shift; cmd_mode "$@" ;;
   prompt) cmd_prompt "${2:-}" ;;
-  customize|config) cmd_customize ;;
+  customize|config) case "${2:-}" in build) cmd_build ;; *) cmd_customize ;; esac ;;
+  fetch) shift; cmd_fetch "$@" ;;
   claude) cmd_claude_theme "${2:-}" ;;
   buddy) case "${2:-}" in
            off) mkdir -p "$GDIR"; : > "$GDIR/buddy-off"; ok "Clawd is off (glowup buddy on to bring him back)" ;;
