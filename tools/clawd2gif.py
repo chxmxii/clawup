@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Render each Clawd animation from the real status line into docs/clawd/*.gif.
 
-    python3 tools/clawd2gif.py
+    python3 tools/clawd2gif.py              # all of them
+    python3 tools/clawd2gif.py beer dune    # only these (names as in docs/clawd/, mode GIFs without "mode-")
+    CLAWD_FONT=/path/to/mono.ttf python3 tools/clawd2gif.py   # another font (default: Adwaita Mono)
 
 Runs the status line that glowup.sh writes, with a fake clock, one frame per second,
 and draws block glyphs as exact rectangles so the sprite looks the same as in a terminal.
@@ -13,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ansi2svg import QUAD, ROOT, parse  # noqa: E402
 
 OUT = os.path.join(ROOT, "docs", "clawd")
-FONT = "/usr/share/fonts/adwaita-mono-fonts/AdwaitaMono-Regular.ttf"
+FONT = os.environ.get("CLAWD_FONT", "/usr/share/fonts/adwaita-mono-fonts/AdwaitaMono-Regular.ttf")
 BG, FG = "#1f1f28", "#dcd7ba"            # kanagawa
 CW, LH, PAD, COLS, ROWS = 12, 26, 10, 44, 3
 SID = "abc"                               # idle routine order depends on len(SID)
@@ -26,10 +28,13 @@ def statusline():
     return body.replace("t=$NOW", "t=${FT:-$NOW}")   # fake clock
 
 
-def frames(script, tmp, state, ts, age=None, extra=None):
+def frames(script, tmp, state, ts, age=None, extra=None, mode=None):
     """ANSI rows of Clawd (top mode) at each fake time in ts; age = seconds since the state was set."""
     cache = os.path.join(tmp, "cache", "glowup", "claude"); os.makedirs(cache, exist_ok=True)
     f = os.path.join(cache, SID)
+    modes = os.path.join(tmp, "cfg", "glowup", "modes"); os.makedirs(os.path.dirname(modes), exist_ok=True)
+    if mode: open(modes, "w").write(mode + "\n")
+    elif os.path.exists(modes): os.remove(modes)
     out = []
     for t in ts:
         if state:
@@ -92,7 +97,14 @@ def main():
             "recharge": ("done", r(T0, 8), 60, {"context_window": {"used_percentage": 93}}),
             "dead": ("done", r(T0, 8), 60, {"rate_limits": {"five_hour": {"used_percentage": 100}}}),
         }
-        for name, (state, ts, age, *extra) in anims.items():
+        modes = {   # glowup mode NAME, plain idle (no task yet, so the mode's own label shows): long enough to show each mode's whole routine
+            "beer": r(T0, 8), "rapper": r(T0, 8), "killer": r(T0, 12),
+            "doomsday": r(T0, 10), "dune": r(T0, 20), "explicit": r(T0, 12),
+        }
+        jobs = [(n, n, a) for n, a in anims.items()] + [(m, f"mode-{m}", (None, ts, None, None, m)) for m, ts in modes.items()]
+        only = set(sys.argv[1:])
+        for key, name, (state, ts, age, *extra) in jobs:
+            if only and key not in only: continue
             imgs = [draw(rows, font) for rows in frames(script, tmp, state, ts, age, *extra)]
             path = os.path.join(OUT, f"{name}.gif")
             imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=600, loop=0, optimize=True)

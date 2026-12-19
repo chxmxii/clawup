@@ -19,7 +19,7 @@
 
 set -u
 
-VERSION="2.13.0"
+VERSION="2.14.0"
 THEMES="catppuccin-mocha catppuccin-latte tokyo-night dracula gruvbox nord rose-pine rose-pine-dawn kanagawa synthwave everforest one-dark solarized-dark ayu-mirage github-dark monokai-pro"
 DEFAULT_THEME="catppuccin-mocha"
 TOOL_GROUPS_ALL="core cli dev cloud net gui"
@@ -1792,6 +1792,64 @@ case "$CSTATE" in
            lbl="$(fg "$GREEN")✓ done$R" ;;
   *)       idle ;;
 esac
+# ── Clawd modes (glowup mode): a costume and props over whatever he's doing; enabled modes take turns every 5 min ──
+MODE=""; if [ -s "$GCFG/modes" ]; then set -- $(cat "$GCFG/modes" 2>/dev/null); [ $# -gt 0 ] && eval "MODE=\${$(( t / 300 % $# + 1 ))}"; fi
+idling=0; case "$CSTATE" in working|waiting) ;; done) [ "$since" -ge 8 ] && idling=1 ;; *) idling=1 ;; esac
+if [ -n "$MODE" ] && [ $idling = 1 ]; then deco2=""; [ "$dw" = 5 ] && { deco=""; dw=2; }; fi   # a mode swaps the smoke break for its own props (naps keep their z's)
+case "$MODE" in
+  beer)     AMB='#e0a526'; MUG="$(fg '#fff8e1')$(bg "$AMB")▀${R}$(fg "$AMB")ɔ$R"     # foam over amber, and a handle
+            deco2=$MUG
+            if [ $idling = 1 ]; then
+              if [ $((t % 8)) -ge 6 ]; then c1=$RUP1; c2=$RUP2; deco2=""; deco=" $MUG"; dw=3   # a sip: mug up at his face
+              else [ $((t % 8)) -ge 4 ] && c2=$BLUSH                                        # rosy cheeks
+                   set -- "°" " " "˚" " "; shift $((t % 4)); deco=" $(fg '#fff8e1')${1}$R"; dw=2; fi   # bubbles
+            fi
+            [ -z "$lbl" ] && lbl="$(fg "$AMB")◡ cheers$R" ;;
+  rapper)   GLD="$(fg '#ffd700')$(bg '#d77757')"
+            if [ $idling = 1 ]; then                                                   # bobbing to the beat, hand up on the 4
+              x=$(( TRACK / 2 + t % 2 )); mv=0; c1=$EYES; c2=$ARMS; c3=$FEET; [ $((t % 2)) = 0 ] && c3=$STEP
+              [ $((t % 4)) = 0 ] && { c1=$RUP1; c2=$RUP2; }
+              set -- "♪ " " ♫" "♫ " " ♪"; shift $((t % 4)); deco=" $(fg "$ACCENT2")${1}$R"; dw=3
+            fi
+            c2=${c2//█████/█${GLD}▄▄▄${R}${O}█}                                       # gold chain
+            if [ "$CSTATE" = done ] && [ "$since" -lt 8 ]; then                        # mic drop
+              case $since in 0|1|2) deco2="$(fg '#c0c0c0')▪$R " ;; 3|4) deco2=" $(fg '#c0c0c0')▪$R" ;; *) deco2=" $(fg '#c0c0c0')▁$R" ;; esac
+              lbl="$(fg "$GREEN")✓ mic drop$R"
+            fi
+            [ -z "$lbl" ] && lbl="$(fg '#ffd700')♪ spitting bars$R" ;;
+  killer)   if [ $idling = 1 ]; then c1=$EYES; c2=$ARMS; c3=$FEET; deco=""; [ $((t % 12)) -lt 9 ] && walk $((t / 2)); fi   # slow stalk, then a still stare
+            MSK="$(fg '#ececec')$(bg '#1c1c1c')▛▄█▄▜${R}${O}"                         # hockey mask: eye and breathing holes
+            c1=${c1//▛███▜/$MSK}; c1=${c1//▜██▛█/$MSK}; c1=${c1//█▜██▛/$MSK}; c1=${c1//█████/$MSK}
+            k='#a8a8a8'; [ $((t % 5)) = 0 ] && k='#ffffff'                           # the blade catches the light
+            deco2="$(fg '#7a4a2a')▪$(fg "$k")━$R"
+            [ -z "$lbl" ] && lbl="$(fg "$RED")· · · behind you$R" ;;
+  doomsday) MET=$(fg '#8a96a3'); CAPE=$(fg '#2f7a44')
+            if [ $idling = 1 ]; then x=$(( TRACK / 2 )); mv=0; c1=$EYES; c2=$ARMS; c3=$FEET; deco=""   # stands still, menacing
+              [ $((t % 10)) -ge 7 ] && { c1=$RUP1; c2=$RUP2; }                        # raises the gauntlet
+            fi
+            c1=${c1//$O/$MET}; c2=${c2//$O/$MET}; c3=${c3//$O/$MET}                   # armour
+            c2=${c2//▝▜/${CAPE}▝▜${MET}}; c2=${c2//▛▘/${CAPE}▛▘${MET}}               # cape over his shoulders
+            set -- '#ff4d4d' '#4d7cff' '#ffd700' '#b84dff' '#4dff88' '#ff9f1c'; shift $(( t % 6 ))   # its stones glow in turn
+            deco2="$(fg '#d4a017')▰$(fg "$1")▪$R"
+            case $((t % 9)) in 0|2) deco=" $(fg '#fff6a0')ϟ$R"; dw=2 ;; esac           # thunder
+            [ -z "$lbl" ] && lbl="$(fg '#b84dff')ϟ kneel$R" ;;
+  dune)     SND='#c2a26b'
+            if [ $idling = 1 ]; then c1=$EYES; c2=$ARMS; walk "$t"; deco=""           # trekking across the dunes
+              case $(( t % 20 )) in                                                    # something big surfaces behind him
+                14|19) deco=" $(fg "$SND")▁▁ $R" ;; 15|18) deco=" $(fg "$SND")▟▙ $R" ;;
+                16|17) deco=" $(fg "$SND")▟$(fg '#f2c4a0')█$(fg "$SND")▙$R" ;;
+              esac; dw=4
+            fi
+            BLU="$(fg '#d77757')$(bg '#3b82f6')"; c1=${c1//▛/${BLU}▛${R}${O}}; c1=${c1//▜/${BLU}▜${R}${O}}   # blue-in-blue eyes
+            [ -z "$lbl" ] && lbl="$(fg "$SND")≈ deep desert$R" ;;
+  explicit) GX5='#@$%&'; GX3='#@!'; CNS="$(fg '#ffffff')$(bg '#000000')"
+            c2=${c2//█████/${CNS}${GX5}${R}${O}}; c2=${c2//███/${CNS}${GX3}${R}${O}}  # naked, so: censor bar
+            if [ $idling = 1 ] && [ $((t % 6)) -lt 3 ]; then
+              set -- "fuck!" "shit." "damn." "FFS. " "bitch"; shift $(( t / 6 % 5 )); deco=" $(fg '#ff5f5f')${1}$R"; dw=6
+            fi
+            lbl=${lbl/working/working my ass off}; lbl=${lbl/needs you/needs you, dammit}; lbl=${lbl/✓ done/✓ fucking done}
+            [ -z "$lbl" ] && lbl="$(fg '#ff5f5f')no filter$R" ;;
+esac
 if [ "${H5%.*}" -ge 100 ] 2>/dev/null; then              # 5h limit used up: dead, greyed out, soul drifting off
   X="$(fg '#16161e')$(bg '#6c6f85')"; c1=" ${O}▐${X}×$R${O}███${X}×$R${O}▌$R "; c2=$ARMS; c3=$FEET; x=0; mv=0; deco2=""
   [ $((t % 7)) = 0 ] && c3=$STEP                          # the odd twitch
@@ -1811,6 +1869,10 @@ L=$(printf '%*s' "$x" ''); Rp=$(printf '%*s' $((TRACK - x)) ''); LF=$L; RF=$Rp  
 D="$(fg "$MUTED")∙$R"                                     # dust kicked up behind him
 [ $mv = 1 ] && [ $x -gt 0 ] && LF="${L% }$D"
 [ $mv = -1 ] && [ $x -lt $TRACK ] && RF="$D${Rp% }"
+if [ "$MODE" = dune ]; then   # dunes drift past under his feet
+  sand() { local i=$1 n=$2 o=""; while [ "$n" -gt 0 ]; do case $(( (i + t) % 7 )) in 0|1) o="${o}▁" ;; 2|6) o="${o}▂" ;; 3|5) o="${o}▃" ;; *) o="${o}▄" ;; esac; i=$((i + 1)); n=$((n - 1)); done; printf '%s' "$(fg "$SND")${o}$R"; }
+  LF=$(sand 0 "$x"); RF=$(sand $((x + 9)) $((TRACK - x)))
+fi
 H=$Rp; [ -n "$deco" ] && [ $((TRACK - x)) -ge $dw ] && H="$deco${Rp:dw}"   # ♥ / z / smoke beside his head
 A=$Rp; [ -n "$deco2" ] && [ $((TRACK - x)) -ge 2 ] && A="$deco2${Rp:2}"   # cigarette in his hand
 if [ "$BUDPOS" = side ]; then
@@ -1846,6 +1908,47 @@ EOF
   chmod +x "$CLAUDE_HOOK"
 }
 
+# ── Clawd modes: props + animations on the status line, extra spinner verbs; enabled ones rotate every 5 min ──
+MODES_ALL="beer rapper killer doomsday dune explicit"
+MODES_FILE="$GDIR/modes"
+enabled_modes() { [ -f "$MODES_FILE" ] && cat "$MODES_FILE" 2>/dev/null; }
+mode_verbs() { # spinner verbs of the enabled modes, one per line
+  local m
+  for m in $(enabled_modes); do
+    case $m in
+      beer)     printf '%s\n' "Pouring one out" "Cracking a cold one" "Hopping" "Brewing" "Clinking glasses" "Tapping the keg" ;;
+      rapper)   printf '%s\n' "Spitting bars" "Dropping beats" "Freestyling" "Flexing" "Beatboxing" "Laying down a verse" ;;
+      killer)   printf '%s\n' "Sharpening" "Lurking" "Stalking the bug" "Breathing heavily" "Hiding in the closet" "Slashing tech debt" ;;
+      doomsday) printf '%s\n' "Monologuing" "Charging the gauntlet" "Plotting world domination" "Summoning thunder" "Assembling armour" "Gathering the stones" ;;
+      dune)     printf '%s\n' "Mining spice" "Surfing dunes" "Riding the sandworm" "Walking without rhythm" "Folding space" "Drinking recycled water" ;;
+      explicit) printf '%s\n' "Fucking around" "Finding out" "Unfucking the build" "Shitposting" "Giving zero fucks" "Raw-dogging prod" "Debugging this shit" ;;
+    esac
+  done
+}
+
+# glowup mode [list | all | off | NAME…] — pick which Clawd modes rotate on the status line
+cmd_mode() {
+  local m want="" bad=""
+  case "${1:-list}" in
+    list)
+      say "Clawd modes ${CD}(enabled ones take turns, 5 minutes each)${C0}"
+      for m in $MODES_ALL; do
+        case " $(enabled_modes | tr '\n' ' ') " in *" $m "*) ok "$m" ;; *) printf '    %s\n' "${CD}$m${C0}" ;; esac
+      done
+      printf '\n  %s\n' "${CD}glowup mode beer dune · glowup mode all · glowup mode off${C0}"; return 0 ;;
+    off|none) rm -f "$MODES_FILE" ;;
+    all) mkdir -p "$GDIR"; printf '%s\n' $MODES_ALL > "$MODES_FILE" ;;
+    *) for m in "$@"; do case " $MODES_ALL " in *" $m "*) want="$want $m" ;; *) bad="$bad $m" ;; esac; done
+       [ -n "$bad" ] && { err "unknown mode:$bad (modes: $MODES_ALL)"; return 1; }
+       mkdir -p "$GDIR"; printf '%s\n' $want > "$MODES_FILE" ;;
+  esac
+  if [ -f "$STATE" ] && [ "$DO_CLAUDE" = 1 ]; then   # refresh the spinner verbs
+    load_theme "${THEME:-$DEFAULT_THEME}" >/dev/null 2>&1; claude_settings apply || warn "spinner verbs not updated"
+  fi
+  if [ -s "$MODES_FILE" ]; then ok "Clawd modes: $(enabled_modes | tr '\n' ' ')${CD}(new spinner verbs show in new Claude sessions)${C0}"
+  else ok "Clawd modes off"; fi
+}
+
 claude_settings() { # claude_settings apply|remove
   mkdir -p "$CLAUDE_DIR"
   [ "$1" = remove ] && [ ! -f "$CLAUDE_SETTINGS" ] && return 0
@@ -1853,7 +1956,7 @@ claude_settings() { # claude_settings apply|remove
     printf '    "theme": "custom:glowup-%s",\n    "statusLine": {"type": "command", "command": "%s", "refreshInterval": 30}\n' "$THEME" "$STATUSLINE"; return 1; }
   backup "$CLAUDE_SETTINGS"
   [ -f "$CLAUDE_SETTINGS" ] || echo '{}' > "$CLAUDE_SETTINGS"
-  python3 - "$1" "$CLAUDE_SETTINGS" "custom:glowup-$THEME" "$STATUSLINE" "$CLAUDE_HOOK" <<'PY' || return 1
+  python3 - "$1" "$CLAUDE_SETTINGS" "custom:glowup-$THEME" "$STATUSLINE" "$CLAUDE_HOOK" "$(mode_verbs)" <<'PY' || return 1
 import json, os, sys, tempfile
 mode, path, theme, cmd, hook = sys.argv[1:6]
 path = os.path.realpath(path)  # write through a symlink (dotfiles, shared config) instead of replacing it
@@ -1874,6 +1977,8 @@ verbs = ["Glowing up", "Vibing", "Synthwaving", "Caffeinating", "Pixel-pushing",
          "Conjuring", "Riffing", "Spelunking", "Neon-ing", "Tmuxing", "Starshipping", "Grokking",
          "Shimmering", "Rice-ing", "Defragmenting vibes", "Compiling sparkles", "Polishing pixels"]
 old_verbs = verbs[:10]
+base_verbs = verbs
+verbs = verbs + [v for v in (sys.argv[6] if len(sys.argv) > 6 else "").split("\n") if v]   # + enabled Clawd modes' verbs
 tips = {"label": "glowup", "tips": [
     {"id": "glowup-tmux-a", "text": "tmux: prefix a opens Claude in a side pane, prefix A in a new window"},
     {"id": "glowup-theme", "text": "Switch every theme at once: glowup theme (or prefix T inside tmux)"},
@@ -1887,7 +1992,8 @@ try:
     d = json.loads(txt) if txt else {}
 except json.JSONDecodeError as e:
     sys.stderr.write(f"settings.json is not valid JSON ({e}); leaving it alone\n"); sys.exit(1)
-ours_verbs = lambda v: isinstance(v, dict) and v.get("verbs") in (verbs, old_verbs)
+ours_verbs = lambda v: isinstance(v, dict) and isinstance(v.get("verbs"), list) and (
+    v["verbs"] == old_verbs or v["verbs"][:len(base_verbs)] == base_verbs)
 ours_tips = lambda v: isinstance(v, dict) and v.get("label") == "glowup"
 if mode == "apply":
     # respect an animated plugin theme picked in /theme (hacker-terminal / theme-pack)
@@ -2155,7 +2261,7 @@ uninstall() {
   [ "$DO_WT" = 1 ] && is_wsl && { f=$(wt_settings_path) && grep -q '"glowup"' "$f"; } && write_wt remove
   claude_settings remove && ok "claude settings cleaned"
   rm -f "$CLAUDE_DIR"/themes/glowup-*.json "$STATUSLINE" "$CLAUDE_HOOK"
-  rm -f "$GDIR"/tmux.conf "$GDIR"/tmux-theme.conf "$GDIR"/fish-theme.fish "$GDIR"/bash-theme.bash "$GDIR"/glowup.bash "$GDIR"/glowup.zsh \
+  rm -f "$GDIR"/tmux.conf "$GDIR"/tmux-theme.conf "$GDIR"/fish-theme.fish "$GDIR"/bash-theme.bash "$GDIR"/glowup.bash "$GDIR"/glowup.zsh "$MODES_FILE" \
         "$GLOWUP_GITCONFIG" "$GDIR"/palette.env "$STATE" "$BIN/glowup"
   ok "done — backups kept in $BK (installed tools were left in place)"
   has claude && say "Animated themes stay installed; remove with: claude plugin uninstall hacker-terminal theme-pack"
@@ -2206,6 +2312,7 @@ usage:
   glowup plugins                 install the animated Claude themes (hacker, sakura,
                                  voltage, royal, crunch, xody) — pick them in /theme
   glowup buddy [top|side|off|on] Clawd on top of / beside the Claude Code status line
+  glowup mode [NAME…|all|off]    Clawd modes, rotating every 5 min: $MODES_ALL
   glowup doctor                  check your setup
   glowup uninstall [-y]          remove glowup's changes (keeps installed tools)
 
@@ -2227,6 +2334,7 @@ case "${1:-}" in
   -h|--help|help) usage ;;
   -v|--version) echo "glowup $VERSION" ;;
   plugins) install_claude_plugins ;;
+  mode|modes) shift; cmd_mode "$@" ;;
   claude) cmd_claude_theme "${2:-}" ;;
   buddy) case "${2:-}" in
            off) mkdir -p "$GDIR"; : > "$GDIR/buddy-off"; ok "Clawd is off (glowup buddy on to bring him back)" ;;
