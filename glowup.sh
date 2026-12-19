@@ -19,7 +19,7 @@
 
 set -u
 
-VERSION="2.17.1"
+VERSION="2.18.0"
 THEMES="catppuccin-mocha catppuccin-latte tokyo-night dracula gruvbox nord rose-pine rose-pine-dawn kanagawa synthwave everforest one-dark solarized-dark ayu-mirage github-dark monokai-pro"
 DEFAULT_THEME="catppuccin-mocha"
 TOOL_GROUPS_ALL="core cli dev cloud net gui"
@@ -2055,6 +2055,107 @@ else:                                                          # half blocks: tw
 print("\n".join(out))
 PYEOF
 }
+fetch_animate() { # fetch_animate LOGO LINES_PRINTED WIDTH MODE SECONDS — redraw the logo in place until a key (or SECONDS)
+  has python3 || { warn "--animate needs python3"; return 0; }
+  python3 - "$@" <<'PYEOF'
+import colorsys, math, os, re, select, sys, termios, time, tty
+logo, printed, width, mode, secs = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], float(sys.argv[5])
+BASIC = [(0,0,0),(205,49,49),(13,188,121),(229,229,16),(36,114,200),(188,63,188),(17,168,205),(229,229,229)]
+BRIGHT = [(102,102,102),(241,76,76),(35,209,139),(245,245,67),(59,142,234),(214,112,214),(41,184,219),(255,255,255)]
+def x256(n):
+    if n < 8: return BASIC[n]
+    if n < 16: return BRIGHT[n - 8]
+    if n < 232: n -= 16; return tuple(0 if v == 0 else 55 + 40 * v for v in (n // 36, n // 6 % 6, n % 6))
+    v = 8 + 10 * (n - 232); return (v, v, v)
+def cells(line):   # → [(char, fg rgb|None, bg rgb|None, bold)]
+    out, fg, bg, bold, i = [], None, None, False, 0
+    for m in list(re.finditer(r"\x1b\[([0-9;]*)m", line)) + [None]:
+        for ch in line[i:(m.start() if m else len(line))]: out.append((ch, fg, bg, bold))
+        if not m: break
+        i, p, j = m.end(), [int(x) if x else 0 for x in m.group(1).split(";")], 0
+        while j < len(p):
+            c = p[j]
+            if c == 0: fg, bg, bold = None, None, False
+            elif c == 1: bold = True
+            elif c == 22: bold = False
+            elif c in (38, 48) and j + 1 < len(p) and p[j + 1] == 2 and j + 4 < len(p):
+                rgb = tuple(p[j + 2:j + 5]); j += 4
+                if c == 38: fg = rgb
+                else: bg = rgb
+            elif c in (38, 48) and j + 2 < len(p) and p[j + 1] == 5:
+                rgb = x256(p[j + 2]); j += 2
+                if c == 38: fg = rgb
+                else: bg = rgb
+            elif 30 <= c <= 37: fg = BASIC[c - 30]
+            elif 90 <= c <= 97: fg = BRIGHT[c - 90]
+            elif 40 <= c <= 47: bg = BASIC[c - 40]
+            elif c == 39: fg = None
+            elif c == 49: bg = None
+            j += 1
+    return out
+rows = [cells(l.rstrip("\n")) for l in open(logo, encoding="utf-8")]
+rows = [r + [(" ", None, None, False)] * (width - len(r)) for r in rows]
+MIRROR = dict(zip("/\\()<>[]{}bdpq▌▐▘▝▖▗▛▜▙▟▞▚", "\\/)(><][}{dbqp▐▌▝▘▗▖▜▛▟▙▚▞"))
+def shade(rgb, k): return None if rgb is None else tuple(max(0, min(255, int(v * k))) for v in rgb)
+def hue(rgb, d):
+    if rgb is None: rgb = (220, 220, 220)
+    h, l, s = colorsys.rgb_to_hls(*(v / 255 for v in rgb))
+    r, g, b = colorsys.hls_to_rgb((h + d) % 1, max(l, 0.35), max(s, 0.6))
+    return (int(r * 255), int(g * 255), int(b * 255))
+def frame(t):
+    out = []
+    for y, row in enumerate(rows):
+        line = list(row)
+        if mode == "spin":
+            c = math.cos(t * 1.6); a = abs(c); half = width / 2
+            new = []
+            for x in range(width):
+                u = (x + 0.5 - half) / max(a * half, 0.01)
+                if abs(u) > 1: new.append((" ", None, None, False)); continue
+                sx = min(width - 1, int((u + 1) * half))
+                ch, fg, bg, bold = row[width - 1 - sx] if c < 0 else row[sx]
+                if c < 0: ch = MIRROR.get(ch, ch)                      # the back of the coin
+                k = 0.55 + 0.45 * a                                     # darker edge-on
+                new.append((ch, shade(fg, k), shade(bg, k), bold))
+            line = new
+        elif mode == "rainbow":
+            line = [(ch, hue(fg, x * 0.02 + y * 0.04 + t * 0.25) if ch.strip() else fg, hue(bg, x * 0.02 + y * 0.04 + t * 0.25) if bg else None, b)
+                    for x, (ch, fg, bg, b) in enumerate(row)]
+        elif mode == "wave":
+            k = int(round(1.5 + 1.5 * math.sin(t * 3 + y * 0.45)))           # 0…3 cells, inside the logo's right padding
+            line = [(" ", None, None, False)] * k + row[:width + 3 - k] + [(" ", None, None, False)] * max(0, 3 - k)
+        line = line + [(" ", None, None, False)] * (width + 3 - len(line))   # also repaint the gap before the info
+        s = ""
+        for ch, fg, bg, bold in line:
+            s += "\x1b[0" + (";1" if bold else "") + (";38;2;%d;%d;%d" % fg if fg else "") + (";48;2;%d;%d;%d" % bg if bg else "") + "m" + ch
+        out.append(s + "\x1b[0m")
+    return out
+h = len(rows)
+try: rows_avail = os.get_terminal_size().lines
+except OSError: rows_avail = 0
+if printed >= rows_avail: sys.exit(0)                                   # the logo has scrolled off: nothing to animate
+fd, old, tty_in = sys.stdin.fileno(), None, sys.stdin.isatty()
+if tty_in: old = termios.tcgetattr(fd); tty.setcbreak(fd)
+w = sys.stdout.write
+def draw(lines):
+    w("\x1b[%dF" % printed)
+    for l in lines: w(l + "\x1b[1E")
+    if printed > h: w("\x1b[%dE" % (printed - h))
+    sys.stdout.flush()
+start = time.time()
+try:
+    w("\x1b[?25l")
+    while secs <= 0 or time.time() - start < secs:
+        draw(frame(time.time() - start))
+        if tty_in and select.select([sys.stdin], [], [], 1 / 15)[0]: sys.stdin.read(1); break
+        elif not tty_in: time.sleep(1 / 15)
+except KeyboardInterrupt: pass
+finally:
+    mode = "still"; draw(frame(0))                                       # settle back on the still logo
+    w("\x1b[?25h"); sys.stdout.flush()
+    if old: termios.tcsetattr(fd, termios.TCSADRAIN, old)
+PYEOF
+}
 os_family() { # → macos fedora ubuntu debian arch linux
   [ "$(uname -s)" = Darwin ] && { echo macos; return; }
   local id="" like=""
@@ -2077,14 +2178,19 @@ os_art() { # os_art FAMILY → its ASCII logo in its colour (used when fastfetch
   local l; for l in "$@"; do printf '%s%s\033[0m\n' "$(fgc "$c")" "$l"; done
 }
 cmd_fetch() {
-  local img="" cols=36 mode=blocks logo="" what=os
+  local img="" cols=36 mode=blocks logo="" what=os anim="" secs=0
   while [ $# -gt 0 ]; do
     case "$1" in
       -w|--width) cols=${2:-36}; shift ;;
       --width=*) cols=${1#*=} ;;
       --ascii) mode=ascii ;;
       clawd) what=clawd ;;
-      -h|--help) printf 'glowup fetch [clawd | IMAGE] [-w COLS] [--ascii]   system info beside your OS logo, Clawd, or any picture\n'; return 0 ;;
+      --animate|-a) anim=spin   # the next word is the animation's name unless it's a flag, clawd or a picture
+                    case "${2:-}" in ""|-*|clawd) ;; *) [ -e "$2" ] || { anim=$2; shift; } ;; esac ;;
+      --animate=*) anim=${1#*=} ;;
+      --for) secs=${2:-0}; shift ;;
+      -h|--help) printf '%s\n' "glowup fetch [clawd | IMAGE] [-w COLS] [--ascii] [--animate spin|rainbow|wave] [--for SECONDS]" \
+                   "  system info beside your OS logo, Clawd, or any picture; --animate plays until you press a key"; return 0 ;;
       *) img=$1; what=image ;;
     esac
     shift
@@ -2092,7 +2198,10 @@ cmd_fetch() {
   case "$cols" in ''|*[!0-9]*) err "width must be a number of columns"; return 1 ;; esac
   load_theme "${THEME:-$DEFAULT_THEME}" >/dev/null 2>&1
   local keys="38;2;$(hexrgb "$ACCENT")" title="38;2;$(hexrgb "$ACCENT2")"
-  if [ $what = os ] && has fastfetch; then   # fastfetch knows every distro's logo
+  case "$anim" in ""|spin|rainbow|wave) ;; *) err "unknown animation '$anim' — spin, rainbow or wave"; return 1 ;; esac
+  case "$secs" in *[!0-9.]*|"") err "--for takes seconds"; return 1 ;; esac
+  [ -t 1 ] || anim=""                                           # animating only makes sense on a terminal
+  if [ $what = os ] && has fastfetch && [ -z "$anim" ]; then   # fastfetch knows every distro's logo
     fastfetch --color-keys "$keys" --color-title "$title" --pipe false; return
   fi
   logo=$(mktemp) || return 1; trap 'rm -f "$logo"' RETURN
@@ -2102,12 +2211,14 @@ cmd_fetch() {
     clawd) local O=$'\033[38;2;215;119;87m' Z=$'\033[0m'   # his sprite at 2×: every quarter block becomes a full one
            printf '%s\n' "$O      ████████████████████████$Z" "$O      ████  ████████████  ████$Z" \
              "$O  ████████████████████████████████$Z" "$O      ████████████████████████$Z" "$O        ██  ██        ██  ██$Z" > "$logo" ;;
-    os)    os_art "$(os_family)" > "$logo" ;;
+    os)    if has fastfetch; then fastfetch -s none --pipe false > "$logo"; else os_art "$(os_family)" > "$logo"; fi ;;
   esac
   local w=0 h=0 l   # visible size of the logo (${#l} counts characters in a UTF-8 locale, also on macOS bash 3.2)
   while IFS= read -r l; do h=$((h + 1)); [ ${#l} -gt $w ] && w=${#l}; done < <(sed $'s/\033\\[[0-9;]*m//g' "$logo")
   if has fastfetch; then
-    fastfetch --file-raw "$logo" --logo-width "$w" --logo-height "$h" --logo-padding-right 3 --color-keys "$keys" --color-title "$title" --pipe false
+    local out; out=$(fastfetch --file-raw "$logo" --logo-width "$w" --logo-height "$h" --logo-padding-right 3 --color-keys "$keys" --color-title "$title" --pipe false)
+    printf '%s\n' "$out"
+    [ -n "$anim" ] && fetch_animate "$logo" "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "$w" "$anim" "$secs"
   else   # no fastfetch: the logo with a few lines of our own beside it
     local os up info i=0 K; K=$(fgc "$ACCENT")
     if [ "$(uname -s)" = Darwin ]; then os="macOS $(sw_vers -productVersion 2>/dev/null)"; else os=$(. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-Linux}"); fi
@@ -2120,6 +2231,7 @@ cmd_fetch() {
       printf '%s%*s%s\n' "$l" $((w + 3 - ${#vis})) '' "${info[$i]:-}"; i=$((i + 1)); l=""
     done < "$logo"
     while [ $i -lt ${#info[@]} ]; do printf '%s%s\n' "$pad" "${info[$i]}"; i=$((i + 1)); done
+    [ -n "$anim" ] && fetch_animate "$logo" "$(( h > ${#info[@]} ? h : ${#info[@]} ))" "$w" "$anim" "$secs"
   fi
 }
 
@@ -2653,10 +2765,11 @@ usage:
                                  voltage, royal, crunch, xody) — pick them in /theme
   glowup buddy [top|side|off|on] Clawd on top of / beside the Claude Code status line
   glowup mode [NAME…|all|off]    Clawd modes, rotating every 5 min: $MODES_ALL
-  glowup prompt [minimal|powerline]  starship prompt: one plain line, or the powerline blocks
+  glowup prompt [minimal|powerline|custom]  starship prompt: one plain line, the powerline blocks, or yours
   glowup customize               one menu for all of it: theme, Claude theme, prompt, Clawd, modes, icons
-  glowup customize build         design your shell prompt: style (round / arrows / plain), segments, name, symbol
-  glowup fetch [clawd|IMG] [-w N] [--ascii]  system info beside your OS logo, Clawd, or any picture
+  glowup customize build         design your shell prompt step by step, with a live preview
+  glowup fetch [clawd|IMG] [-w N] [--ascii] [--animate spin|rainbow|wave]
+                                 system info beside your OS logo, Clawd, or any picture
   glowup doctor                  check your setup
   glowup uninstall [-y]          remove glowup's changes (keeps installed tools)
 

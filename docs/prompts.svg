@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="666" height="234" viewBox="0 0 666 234" font-family="'JetBrains Mono','SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace" font-size="14.2">
+<rect x="8" y="8" width="650" height="218" rx="12" fill="#1f1f28" stroke="#363646" stroke-width="1.2"/>
+<circle cx="26" cy="24" r="5.5" fill="#ff5f57"/><circle cx="44" cy="24" r="5.5" fill="#febc2e"/><circle cx="62" cy="24" r="5.5" fill="#28c840"/>
+<text x="333.0" y="28" fill="#727169" text-anchor="middle" font-size="12.5" opacity="0.85">glowup customize build</text>
+<text x="34.3" y="60.4" fill="#727169" text-anchor="middle">#</text>
+<text x="51.5" y="60.4" fill="#727169" text-anchor="middle">r</text>
+<text x="60.1" y="60.4" fill="#727169" text-anchor="middle">o</text>
+<text x="68.7" y="60.4" fill="#727169" text-anchor="middle">u</text>
+<text x="77.3" y="60.4" fill="#727169" text-anchor="middle">n</text>
+<text x="85.9" y="60.4" fill="#727169" text-anchor="middle">d</text>
+<rect x="55.8" y="66.0" width="26.4" height="20" fill="#7e9cd8"/>
+<rect x="107.4" y="66.0" width="52.2" height="20" fill="#957fb8"/>
+<rect x="184.8" y="66.0" width="172.6" height="20" fill="#363646"/>
+<rect x="382.6" y="66.0" width="60.8" height="20" fill="#2a2a37"/>
+<rect x="468.6" y="66.0" width="43.6" height="20" fill="#2a2a37"/>
+<rect x="537.4" y="66.0" width="60.8" height="20" fill="#7e9cd8"/>
+<path d="M55.8,66.0 a8.6,10.0 0 0 0 0,20 z" fill="#7e9cd8"/>
+<text x="68.7" y="80.4" fill="#1f1f28" text-anchor="middle">◆</text>
+<path d="M81.6,66.0 a8.6,10.0 0 0 1 0,20 z" fill="#7e9cd8"/>
+<path d="M107.4,66.0 a8.6,10.0 0 0 0 0,20 z" fill="#957fb8"/>
+<text x="120.3" y="80.4" fill="#1f1f28" text-anchor="middle">b</text>
+<text x="128.9" y="80.4" fill="#1f1f28" text-anchor="middle">o</text>
+<text x="137.5" y="80.4" fill="#1f1f28" text-anchor="middle">s</text>
+<text x="146.1" y="80.4" fill="#1f1f28" text-anchor="middle">s</text>
+<path d="M159.0,66.0 a8.6,10.0 0 0 1 0,20 z" fill="#957fb8"/>
+<path d="M184.8,66.0 a8.6,10.0 0 0 0 0,20 z" fill="#363646"/>
+<text x="197.7" y="80.4" fill="#dcd7ba" text-anchor="middle">~</text>
+<text x="206.3" y="80.4" fill="#dcd7ba" text-anchor="middle">/</text>
+<text x="214.9" y="80.4" fill="#dcd7ba" text-anchor="middle">w</text>
+<text x="223.5" y="80.4" fill="#dcd7ba" text-anchor="middle">o</text>
+<text x="232.1" y="80.4" fill="#dcd7ba" text-anchor="middle">r</text>
+<text x="240.7" y="80.4" fill="#dcd7ba" text-anchor="middle">k</text>
+<text x="249.3" y="80.4" fill="#dcd7ba" text-anchor="middle">s</text>
+<text x="257.9" y="80.4" fill="#dcd7ba" text-anchor="middle">p</text>
+<text x="266.5" y="80.4" fill="#dcd7ba" text-anchor="middle">a</text>
+<text x="275.1" y="80.4" fill="#dcd7ba" text-anchor="middle">c</text>
+<text x="283.7" y="80.4" fill="#dcd7ba" text-anchor="middle">e</text>
+<text x="292.3" y="80.4" fill="#dcd7ba" text-anchor="middle">/</text>
+<text x="300.9" y="80.4" fill="#dcd7ba" text-anchor="middle">g</text>
+<text x="309.5" y="80.4" fill="#dcd7ba" text-anchor="middle">l</text>
+<text x="318.1" y="80.4" fill="#dcd7ba" text-anchor="middle">o</text>
+<text x="326.7" y="80.4" fill="#dcd7ba" text-anchor="middle">w</text>
+<text x="335.3" y="80.4" fill="#dcd7ba" text-anchor="middle">u</text>
+<text x="343.9" y="80.4" fill="#dcd7ba" text-anchor="middle">p</text>
+<path d="M356.8,66.0 a8.6,10.0 0 0 1 0,20 z" fill="#363646"/>
+<path d="M382.6,66.0 a8.6,10.0 0 0 0 0,20 z" fill="#2a2a37"/>
+<text x="395.5" y="80.4" fill="#dcd7ba" text-anchor="middle">⎇</text>
+<text x="404.1" y="80.4" fill="#dcd7ba" text-anchor="middle">m</text>
+<text x="412.7" y="80.4" fill="#dcd7ba" text-anchor="middle">a</text>
+<text x="421.3" y="80.4" fill="#dcd7ba" text-anchor="middle">i</text>
+<text x="429.9" y="80.4" fill="#dcd7ba" text-anchor="middle">n</text>
+<path d="M442.8,66.0 a8.6,10.0 0 0 1 0,20 z" fill="#2a2a37"/>
+<path d="M468.6,66.0 a8.6,10.0 0 0 0 0,20 z" fill="#2a2a37"/>
+<text x="481.5" y="80.4" fill="#dcd7ba" text-anchor="middle">!</text>
+<text x="490.1" y="80.4" fill="#dcd7ba" text-anchor="middle">?</text>
+<text x="498.7" y="80.4" fill="#dcd7ba" text-anchor="middle">⇡</text>
+<path d="M511.6,66.0 a8.6,10.0 0 0 1 0,20 z" fill="#2a2a37"/>
+<path d="M537.4,66.0 a8.6,10.0 0 0 0 0,20 z" fill="#7e9cd8"/>
+<text x="550.3" y="80.4" fill="#1f1f28" text-anchor="middle">2</text>
+<text x="558.9" y="80.4" fill="#1f1f28" text-anchor="middle">0</text>
+<text x="567.5" y="80.4" fill="#1f1f28" text-anchor="middle">:</text>
+<text x="576.1" y="80.4" fill="#1f1f28" text-anchor="middle">3</text>
+<text x="584.7" y="80.4" fill="#1f1f28" text-anchor="middle">0</text>
+<path d="M597.6,66.0 a8.6,10.0 0 0 1 0,20 z" fill="#7e9cd8"/>
+<text x="619.1" y="80.4" fill="#98bb6c" font-weight="700" text-anchor="middle">❯</text>
+<text x="34.3" y="120.4" fill="#727169" text-anchor="middle">#</text>
+<text x="51.5" y="120.4" fill="#727169" text-anchor="middle">s</text>
+<text x="60.1" y="120.4" fill="#727169" text-anchor="middle">h</text>
+<text x="68.7" y="120.4" fill="#727169" text-anchor="middle">a</text>
+<text x="77.3" y="120.4" fill="#727169" text-anchor="middle">r</text>
+<text x="85.9" y="120.4" fill="#727169" text-anchor="middle">p</text>
+<rect x="47.2" y="126.0" width="78.0" height="20" fill="#7e9cd8"/>
+<rect x="141.8" y="126.0" width="172.6" height="20" fill="#957fb8"/>
+<rect x="331.0" y="126.0" width="60.8" height="20" fill="#363646"/>
+<rect x="408.4" y="126.0" width="43.6" height="20" fill="#363646"/>
+<text x="60.1" y="140.4" fill="#1f1f28" text-anchor="middle">c</text>
+<text x="68.7" y="140.4" fill="#1f1f28" text-anchor="middle">h</text>
+<text x="77.3" y="140.4" fill="#1f1f28" text-anchor="middle">x</text>
+<text x="85.9" y="140.4" fill="#1f1f28" text-anchor="middle">m</text>
+<text x="94.5" y="140.4" fill="#1f1f28" text-anchor="middle">x</text>
+<text x="103.1" y="140.4" fill="#1f1f28" text-anchor="middle">i</text>
+<text x="111.7" y="140.4" fill="#1f1f28" text-anchor="middle">i</text>
+<text x="154.7" y="140.4" fill="#1f1f28" text-anchor="middle">~</text>
+<text x="163.3" y="140.4" fill="#1f1f28" text-anchor="middle">/</text>
+<text x="171.9" y="140.4" fill="#1f1f28" text-anchor="middle">w</text>
+<text x="180.5" y="140.4" fill="#1f1f28" text-anchor="middle">o</text>
+<text x="189.1" y="140.4" fill="#1f1f28" text-anchor="middle">r</text>
+<text x="197.7" y="140.4" fill="#1f1f28" text-anchor="middle">k</text>
+<text x="206.3" y="140.4" fill="#1f1f28" text-anchor="middle">s</text>
+<text x="214.9" y="140.4" fill="#1f1f28" text-anchor="middle">p</text>
+<text x="223.5" y="140.4" fill="#1f1f28" text-anchor="middle">a</text>
+<text x="232.1" y="140.4" fill="#1f1f28" text-anchor="middle">c</text>
+<text x="240.7" y="140.4" fill="#1f1f28" text-anchor="middle">e</text>
+<text x="249.3" y="140.4" fill="#1f1f28" text-anchor="middle">/</text>
+<text x="257.9" y="140.4" fill="#1f1f28" text-anchor="middle">g</text>
+<text x="266.5" y="140.4" fill="#1f1f28" text-anchor="middle">l</text>
+<text x="275.1" y="140.4" fill="#1f1f28" text-anchor="middle">o</text>
+<text x="283.7" y="140.4" fill="#1f1f28" text-anchor="middle">w</text>
+<text x="292.3" y="140.4" fill="#1f1f28" text-anchor="middle">u</text>
+<text x="300.9" y="140.4" fill="#1f1f28" text-anchor="middle">p</text>
+<text x="343.9" y="140.4" fill="#dcd7ba" text-anchor="middle">⎇</text>
+<text x="352.5" y="140.4" fill="#dcd7ba" text-anchor="middle">m</text>
+<text x="361.1" y="140.4" fill="#dcd7ba" text-anchor="middle">a</text>
+<text x="369.7" y="140.4" fill="#dcd7ba" text-anchor="middle">i</text>
+<text x="378.3" y="140.4" fill="#dcd7ba" text-anchor="middle">n</text>
+<text x="421.3" y="140.4" fill="#dcd7ba" text-anchor="middle">!</text>
+<text x="429.9" y="140.4" fill="#dcd7ba" text-anchor="middle">?</text>
+<text x="438.5" y="140.4" fill="#dcd7ba" text-anchor="middle">⇡</text>
+<text x="472.9" y="140.4" fill="#98bb6c" font-weight="700" text-anchor="middle">❯</text>
+<text x="34.3" y="180.4" fill="#727169" text-anchor="middle">#</text>
+<text x="51.5" y="180.4" fill="#727169" text-anchor="middle">p</text>
+<text x="60.1" y="180.4" fill="#727169" text-anchor="middle">l</text>
+<text x="68.7" y="180.4" fill="#727169" text-anchor="middle">a</text>
+<text x="77.3" y="180.4" fill="#727169" text-anchor="middle">i</text>
+<text x="85.9" y="180.4" fill="#727169" text-anchor="middle">n</text>
+<text x="51.5" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">~</text>
+<text x="60.1" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">/</text>
+<text x="68.7" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">w</text>
+<text x="77.3" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">o</text>
+<text x="85.9" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">r</text>
+<text x="94.5" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">k</text>
+<text x="103.1" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">s</text>
+<text x="111.7" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">p</text>
+<text x="120.3" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">a</text>
+<text x="128.9" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">c</text>
+<text x="137.5" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">e</text>
+<text x="146.1" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">/</text>
+<text x="154.7" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">g</text>
+<text x="163.3" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">l</text>
+<text x="171.9" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">o</text>
+<text x="180.5" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">w</text>
+<text x="189.1" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">u</text>
+<text x="197.7" y="200.4" fill="#7e9cd8" font-weight="700" text-anchor="middle">p</text>
+<text x="214.9" y="200.4" fill="#957fb8" font-weight="700" text-anchor="middle">⎇</text>
+<text x="223.5" y="200.4" fill="#957fb8" font-weight="700" text-anchor="middle">m</text>
+<text x="232.1" y="200.4" fill="#957fb8" font-weight="700" text-anchor="middle">a</text>
+<text x="240.7" y="200.4" fill="#957fb8" font-weight="700" text-anchor="middle">i</text>
+<text x="249.3" y="200.4" fill="#957fb8" font-weight="700" text-anchor="middle">n</text>
+<text x="266.5" y="200.4" fill="#957fb8" font-weight="700" text-anchor="middle">!</text>
+<text x="275.1" y="200.4" fill="#957fb8" font-weight="700" text-anchor="middle">?</text>
+<text x="283.7" y="200.4" fill="#957fb8" font-weight="700" text-anchor="middle">⇡</text>
+<text x="300.9" y="200.4" fill="#98bb6c" font-weight="700" text-anchor="middle">❯</text>
+</svg>

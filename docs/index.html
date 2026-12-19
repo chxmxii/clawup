@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>glowup: theme your whole terminal with one command</title>
+<meta name="description" content="One script that themes your shell, prompt, tmux, git and Claude Code together. Sixteen palettes, an animated status-line mascot, a prompt builder and a fetch.">
+<meta property="og:title" content="glowup">
+<meta property="og:description" content="Theme your whole terminal with one command.">
+<meta property="og:image" content="https://chxmxii.github.io/glowup/clawd/reel.gif">
+<meta name="theme-color" content="#16161d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='3' y='4' width='10' height='6' fill='%23d77757'/><rect x='1' y='6' width='14' height='2' fill='%23d77757'/><rect x='5' y='5' width='1' height='2' fill='%2316161d'/><rect x='10' y='5' width='1' height='2' fill='%2316161d'/><rect x='4' y='10' width='1' height='2' fill='%23d77757'/><rect x='6' y='10' width='1' height='2' fill='%23d77757'/><rect x='9' y='10' width='1' height='2' fill='%23d77757'/><rect x='11' y='10' width='1' height='2' fill='%23d77757'/></svg>">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="preload" as="image" href="hero.svg">
+<style>
+  /* one dark theme on purpose: it's a terminal tool, and every asset on the page is a dark terminal render */
+  :root {
+    --bg: #16161d; --raise: #1f1f28; --line: #2a2a37; --line-2: #363646;
+    --fg: #dcd7ba; --soft: #b8b4a0; --muted: #8f8d84;
+    --accent: #d77757; --accent-ink: #16161d;
+    --sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+    --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+    --r: 10px;   /* one radius everywhere; pills only for the copy feedback */
+    --ease: cubic-bezier(.16, 1, .3, 1);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  body::before {   /* faint scanline grain, fixed so it never repaints on scroll */
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: .35;
+    background: repeating-linear-gradient(to bottom, rgb(255 255 255 / .012) 0 1px, transparent 1px 3px);
+  }
+  img { display: block; max-width: 100%; height: auto; }
+  a { color: inherit; }
+  code, kbd, pre, .mono { font-family: var(--mono); }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  .wrap { width: min(1200px, 100% - 48px); margin-inline: auto; }
+  .px { image-rendering: pixelated; }
+
+  /* nav */
+  header.nav { position: sticky; top: 0; z-index: 10; height: 64px; border-bottom: 1px solid transparent;
+    background: rgb(22 22 29 / .82); backdrop-filter: blur(12px) saturate(140%); -webkit-backdrop-filter: blur(12px) saturate(140%); }
+  header.nav .wrap { height: 100%; display: flex; align-items: center; gap: 32px; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 600 17px var(--mono); text-decoration: none; letter-spacing: -.02em; }
+  .brand i { color: var(--accent); font-style: normal; }
+  .nav nav { display: flex; gap: 26px; margin-left: auto; font-size: 14.5px; }
+  .nav nav a { color: var(--muted); text-decoration: none; transition: color .2s; }
+  .nav nav a:hover { color: var(--fg); }
+  .gh { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--line-2); border-radius: var(--r);
+    font-size: 14px; text-decoration: none; transition: border-color .2s, background .2s; }
+  .gh:hover { border-color: var(--muted); background: var(--raise); }
+  .gh img { width: 16px; height: 16px; }
+
+  /* hero */
+  .hero { padding: 72px 0 96px; }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 40px 56px; align-items: center; }
+  .hero h1 { grid-column: 1 / -1; margin-bottom: 0; }
+  h1 { font-size: clamp(36px, 5.2vw, 72px); line-height: 1.04; letter-spacing: -.035em; font-weight: 650; margin: 0 0 22px; text-wrap: balance; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lede { color: var(--soft); font-size: 18px; max-width: 46ch; text-wrap: pretty; margin: 0 0 34px; }
+  .shot { border-radius: 14px; overflow: hidden; background: var(--raise);
+    box-shadow: 0 0 0 1px var(--line), 0 30px 80px -20px rgb(8 8 12 / .9); }
+  .shot img { width: 100%; }
+  .hero .shot { transform: perspective(1600px) rotateY(-6deg) rotateX(2deg); transition: transform .8s var(--ease); }
+  .hero .shot:hover { transform: none; }
+
+  /* install box: the one primary action, repeated at the end with the same label */
+  .install { display: flex; align-items: stretch; max-width: 620px; border: 1px solid var(--line-2); border-radius: var(--r);
+    background: var(--raise); font: 14px/1 var(--mono); overflow: hidden; }
+  .install code { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 16px 18px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .install code::-webkit-scrollbar { display: none; }
+  .install code b { color: var(--accent); font-weight: 500; user-select: none; }
+  .install code span { color: var(--muted); }
+  .copy { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 0 18px; border: 0; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); font: 600 14px var(--sans); transition: filter .2s, transform .1s; }
+  .copy:hover { filter: brightness(1.08); }
+  .copy:active { transform: scale(.97); }
+  .copy i { font-size: 17px; }
+  .alt { margin-top: 18px; font-size: 14px; color: var(--muted); }
+  .alt a { color: var(--soft); text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+  .alt a:hover { text-decoration-color: var(--accent); }
+
+  section { padding: 112px 0; }
+  h2 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.1; letter-spacing: -.03em; font-weight: 620; margin: 0 0 16px; text-wrap: balance; }
+  .sub { color: var(--soft); font-size: 17px; max-width: 58ch; margin: 0; }
+  .cmd { font: 13.5px var(--mono); color: var(--accent); background: rgb(215 119 87 / .09); padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+
+  /* Clawd: bento, five cells for five gifs */
+  .clawd-head { max-width: 720px; margin-bottom: 52px; }
+  .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+  .cell { margin: 0; background: var(--raise); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; }
+  .cell img { width: 100%; border-radius: 6px; }
+  .cell figcaption { font-size: 14.5px; color: var(--soft); }
+  .cell figcaption b { color: var(--fg); font-weight: 560; }
+  .cell.big { grid-column: span 4; grid-row: span 2; padding: 34px;
+    background: radial-gradient(120% 90% at 0% 0%, rgb(215 119 87 / .14), transparent 60%), var(--raise); }
+  .cell.big figcaption { font-size: 16px; max-width: 46ch; }
+  .cell.sm { grid-column: span 2; }
+  .cell.half { grid-column: span 3; }
+
+  /* modes marquee (the page's only one) */
+  .modes { padding: 0 0 112px; }
+  .modes .wrap { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; }
+  .modes h3 { font-size: 22px; letter-spacing: -.02em; font-weight: 600; margin: 0; }
+  .track { overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .belt { display: flex; gap: 16px; width: max-content; animation: belt 48s linear infinite; }
+  .track:hover .belt { animation-play-state: paused; }
+  .belt figure { margin: 0; width: 330px; }
+  .belt img { width: 100%; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+  .belt figcaption { font: 13px var(--mono); color: var(--muted); margin-top: 10px; }
+  @keyframes belt { to { transform: translateX(-50%); } }
+
+  /* themes */
+  .themes { background: linear-gradient(to bottom, transparent, rgb(31 31 40 / .55) 20%, rgb(31 31 40 / .55) 80%, transparent); }
+  .themes-head { margin-bottom: 44px; }
+  .themes-head .sub code { color: var(--fg); }
+  .palettes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .pal { position: relative; text-align: left; cursor: pointer; border: 0; border-radius: var(--r); padding: 18px 18px 16px;
+    background: var(--t-bg); color: var(--t-fg); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06);
+    transition: transform .35s var(--ease), box-shadow .35s var(--ease); font: inherit; }
+  .pal:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), 0 18px 40px -18px rgb(0 0 0 / .8); }
+  .pal:active { transform: translateY(-1px) scale(.99); }
+  .pal .nm { font: 500 14px var(--mono); }
+  .pal .ln { display: block; font: 12.5px var(--mono); opacity: .62; margin-top: 2px; }
+  .pal .sw { display: flex; gap: 4px; margin-top: 16px; }
+  .pal .sw span { flex: 1; height: 8px; border-radius: 2px; }
+  .pal .done { position: absolute; top: 14px; right: 14px; font: 12px var(--mono); padding: 2px 8px; border-radius: 99px;
+    background: var(--t-fg); color: var(--t-bg); opacity: 0; transform: translateY(4px); transition: .25s var(--ease); }
+  .pal.copied .done { opacity: 1; transform: none; }
+  .all { margin-top: 22px; font-size: 14px; color: var(--muted); }
+
+  /* shell: two renders side by side, captions under */
+  .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 28px; align-items: start; margin-top: 52px; }
+  .duo figure { margin: 0; }
+  .duo figcaption { margin-top: 18px; }
+  .duo figcaption h3 { margin: 0 0 6px; font-size: 19px; font-weight: 600; letter-spacing: -.015em; }
+  .duo figcaption p { margin: 0; color: var(--soft); font-size: 15px; max-width: 48ch; }
+  .duo .shot.tall { margin-top: 0; }
+
+  /* commands */
+  .cmds { display: grid; grid-template-columns: 1fr 1fr; gap: 0 64px; margin-top: 52px; }
+  .grp h3 { font: 500 13px var(--mono); color: var(--accent); margin: 0 0 6px; padding-top: 28px; }
+  .grp dl { margin: 0; }
+  .grp div { display: grid; grid-template-columns: minmax(0, 15em) 1fr; gap: 24px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .grp div:last-child { border-bottom: 0; }
+  .grp dt { font: 14px var(--mono); color: var(--fg); overflow-wrap: anywhere; }
+  .grp dd { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+  /* end */
+  .end { padding: 128px 0 96px; }
+  .end .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 48px; align-items: end; }
+  .end .reel { width: 376px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 13.5px; color: var(--muted); }
+  footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  footer a { text-decoration: none; color: var(--soft); }
+  footer a:hover { color: var(--fg); }
+
+  /* motion: entry and reveal only; everything settles still */
+  @media (prefers-reduced-motion: no-preference) {
+    .rise { opacity: 0; transform: translateY(18px); animation: rise .9s var(--ease) forwards; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
+    @keyframes rise { to { opacity: 1; transform: none; } }
+    .reveal { opacity: 0; transform: translateY(26px); transition: opacity .9s var(--ease), transform .9s var(--ease); transition-delay: calc(var(--i, 0) * 70ms); }
+    .reveal.in { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .belt { animation: none; flex-wrap: wrap; width: auto; padding-inline: 24px; }
+    .belt [aria-hidden] { display: none; }
+    .hero .shot { transform: none; }
+  }
+
+  @media (max-width: 1024px) {
+    .hero .wrap { grid-template-columns: minmax(0, 1fr); }
+    .hero .shot { transform: none; }
+    .palettes { grid-template-columns: repeat(3, 1fr); }
+    .cell.big { grid-column: span 6; grid-row: auto; }
+    .cell.sm, .cell.half { grid-column: span 3; }
+  }
+  @media (max-width: 768px) {
+    .wrap { width: calc(100% - 32px); }
+    .nav nav { display: none; }
+    .gh { margin-left: auto; }
+    .hero { padding: 40px 0 64px; }
+    section { padding: 80px 0; }
+    .bento { grid-template-columns: 1fr; }
+    .cell.big, .cell.sm, .cell.half { grid-column: auto; }
+    .cell.big { padding: 22px; }
+    .palettes { grid-template-columns: 1fr 1fr; }
+    .duo, .cmds { grid-template-columns: 1fr; }
+    .duo .shot.tall { margin-top: 0; }
+    .grp div { grid-template-columns: 1fr; gap: 2px; }
+    .end .wrap { grid-template-columns: minmax(0, 1fr); }
+    .end .reel { width: 100%; }
+    .belt figure { width: 260px; }
+    .install code { font-size: 13px; padding: 15px 14px; }
+    .copy { padding: 0 15px; }
+    .copy span { display: none; }   /* icon only on phones; aria-label keeps the name */
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><i>✦</i> glowup</a>
+    <nav aria-label="Sections">
+      <a href="#clawd">Clawd</a>
+      <a href="#themes">Themes</a>
+      <a href="#shell">Shell</a>
+      <a href="#commands">Commands</a>
+    </nav>
+    <a class="gh" href="https://github.com/chxmxii/glowup"><img src="https://cdn.simpleicons.org/github/dcd7ba" alt="" width="16" height="16">GitHub</a>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <h1 class="rise">Theme your whole terminal<br>with <em>one command.</em></h1>
+      <div>
+        <p class="lede rise" style="--i:1">Shell, prompt, tmux, git and Claude Code switch palettes together. Sixteen themes, and your old configs are backed up first.</p>
+        <div class="rise" style="--i:2">
+          <div class="install">
+            <code><b>$</b> curl -fsSL chxmxii.github.io/glowup/install.sh <span>|</span> bash</code>
+            <button class="copy" type="button" aria-label="Copy the install command" data-copy="curl -fsSL https://chxmxii.github.io/glowup/install.sh | bash"><i class="ph ph-copy"></i><span>Copy</span></button>
+          </div>
+          <p class="alt">Linux, macOS and WSL. Prefer to read it first? <a href="install.sh">See the installer</a> or <a href="https://github.com/chxmxii/glowup">clone the repo</a>.</p>
+        </div>
+      </div>
+      <div class="shot rise" style="--i:3">
+        <img src="hero.svg" width="786" height="374" alt="A terminal themed in Rosé Pine by glowup: tmux bar with Claude activity badges, a starship prompt and Clawd on the Claude Code status line">
+      </div>
+    </div>
+  </div>
+
+  <section id="clawd">
+    <div class="wrap">
+      <div class="clawd-head reveal">
+        <h2>Clawd works while Claude does.</h2>
+        <p class="sub">A pixel mascot on the Claude Code status line. He marches while it works, waves when it needs you and naps when the session goes quiet.</p>
+      </div>
+      <div class="bento">
+        <figure class="cell big reveal">
+          <img class="px" src="clawd/reel.gif" width="376" height="78" alt="Clawd cycling through working, running, waiting, celebrating, dancing, smoking, napping, recharging and dead" loading="lazy">
+          <figcaption><b>Every state, live.</b> Gaits change every twenty seconds while a task runs; a finished task gets a little celebration with hearts.</figcaption>
+        </figure>
+        <figure class="cell sm reveal" style="--i:1">
+          <img class="px" src="clawd/smoke.gif" width="376" height="78" alt="Clawd in sunglasses on a smoke break" loading="lazy">
+          <figcaption><b>Smoke break</b> between tasks, shades on.</figcaption>
+        </figure>
+        <figure class="cell sm reveal" style="--i:2">
+          <img class="px" src="clawd/recharge.gif" width="376" height="78" alt="Clawd recharging" loading="lazy">
+          <figcaption><b>Recharging</b> once the context passes 90%.</figcaption>
+        </figure>
+        <figure class="cell half reveal">
+          <img class="px" src="clawd/dance.gif" width="376" height="78" alt="Clawd dancing" loading="lazy">
+          <figcaption><b>Idle routines:</b> strolls, dances, jumping jacks and waves.</figcaption>
+        </figure>
+        <figure class="cell half reveal" style="--i:1">
+          <img class="px" src="clawd/dead.gif" width="376" height="78" alt="Clawd greyed out with crossed eyes" loading="lazy">
+          <figcaption><b>Out cold</b> when you hit the five-hour limit.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <div class="modes">
+    <div class="wrap reveal">
+      <h3>Six moods, rotating every five minutes.</h3>
+      <code class="cmd">glowup mode all</code>
+    </div>
+    <div class="track">
+      <div class="belt">
+        <figure><img class="px" src="clawd/mode-doomsday.gif" width="376" height="78" alt="Clawd as a caped villain snapping his fingers" loading="lazy"><figcaption>doomsday</figcaption></figure>
+        <figure><img class="px" src="clawd/mode-dune.gif" width="376" height="78" alt="Clawd sandwalking as a worm rises" loading="lazy"><figcaption>dune</figcaption></figure>
+        <figure><img class="px" src="clawd/mode-killer.gif" width="376" height="78" alt="Clawd in a white mask" loading="lazy"><figcaption>killer</figcaption></figure>
+        <figure><img class="px" src="clawd/mode-rapper.gif" width="376" height="78" alt="Clawd as a rapper" loading="lazy"><figcaption>rapper</figcaption></figure>
+        <figure><img class="px" src="clawd/mode-beer.gif" width="376" height="78" alt="Clawd with a beer" loading="lazy"><figcaption>beer</figcaption></figure>
+        <figure><img class="px" src="clawd/mode-explicit.gif" width="376" height="78" alt="Clawd cursing behind a censor bar" loading="lazy"><figcaption>explicit</figcaption></figure>
+        <!-- second copy makes the loop seamless; hidden from screen readers -->
+        <figure aria-hidden="true"><img class="px" src="clawd/mode-doomsday.gif" width="376" height="78" alt="" loading="lazy"><figcaption>doomsday</figcaption></figure>
+        <figure aria-hidden="true"><img class="px" src="clawd/mode-dune.gif" width="376" height="78" alt="" loading="lazy"><figcaption>dune</figcaption></figure>
+        <figure aria-hidden="true"><img class="px" src="clawd/mode-killer.gif" width="376" height="78" alt="" loading="lazy"><figcaption>killer</figcaption></figure>
+        <figure aria-hidden="true"><img class="px" src="clawd/mode-rapper.gif" width="376" height="78" alt="" loading="lazy"><figcaption>rapper</figcaption></figure>
+        <figure aria-hidden="true"><img class="px" src="clawd/mode-beer.gif" width="376" height="78" alt="" loading="lazy"><figcaption>beer</figcaption></figure>
+        <figure aria-hidden="true"><img class="px" src="clawd/mode-explicit.gif" width="376" height="78" alt="" loading="lazy"><figcaption>explicit</figcaption></figure>
+      </div>
+    </div>
+  </div>
+
+  <section id="themes" class="themes">
+    <div class="wrap">
+      <div class="themes-head reveal">
+        <h2>Sixteen palettes. One switch.</h2>
+        <p class="sub">Every tool picks up the new colours at once. Click a palette to copy its command, or let <code>glowup theme random</code> decide.</p>
+      </div>
+      <div class="palettes" id="palettes"></div>
+      <p class="all">See them all rendered: <a href="themes.svg">full theme gallery</a>.</p>
+    </div>
+  </section>
+
+  <section id="shell">
+    <div class="wrap">
+      <div class="reveal">
+        <h2>A shell that looks like yours.</h2>
+        <p class="sub">Design a prompt step by step with a live preview, then show it off beside your distro's logo.</p>
+      </div>
+      <div class="duo">
+        <figure class="reveal">
+          <div class="shot"><img src="prompts.svg" width="666" height="234" alt="Three prompts made with glowup customize build: round blocks, arrow blocks and plain text" loading="lazy"></div>
+          <figcaption>
+            <h3><code class="cmd">glowup customize build</code></h3>
+            <p>Pick a style, the segments, your name, one or two lines and a symbol. Empty segments vanish cleanly.</p>
+          </figcaption>
+        </figure>
+        <figure class="reveal" style="--i:1">
+          <div class="shot tall"><img src="fetch.svg" width="932" height="474" alt="glowup fetch: the Fedora logo beside system information" loading="lazy"></div>
+          <figcaption>
+            <h3><code class="cmd">glowup fetch --animate spin</code></h3>
+            <p>Your OS logo, Clawd or any picture beside your system info. Spin it, wave it or run a rainbow through it.</p>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="commands">
+    <div class="wrap">
+      <div class="reveal">
+        <h2>Everything is one command away.</h2>
+        <p class="sub">Or skip them all and open the menu with <code class="cmd">glowup customize</code>.</p>
+      </div>
+      <div class="cmds">
+        <div class="grp reveal">
+          <h3>look</h3>
+          <dl>
+            <div><dt>glowup theme [name|random]</dt><dd>Switch the palette everywhere</dd></div>
+            <div><dt>glowup prompt minimal</dt><dd>One quiet line: folder, branch, symbol</dd></div>
+            <div><dt>glowup fetch [clawd|image]</dt><dd>System info beside a logo or picture</dd></div>
+            <div><dt>glowup font</dt><dd>Install JetBrainsMono Nerd Font</dd></div>
+          </dl>
+          <h3>setup</h3>
+          <dl>
+            <div><dt>glowup tools --check</dt><dd>See which CLI tools are missing</dd></div>
+            <div><dt>glowup doctor</dt><dd>Check the whole setup</dd></div>
+            <div><dt>glowup uninstall</dt><dd>Restore your original configs</dd></div>
+          </dl>
+        </div>
+        <div class="grp reveal" style="--i:1">
+          <h3>claude code</h3>
+          <dl>
+            <div><dt>glowup claude [name]</dt><dd>Claude Code's theme on its own</dd></div>
+            <div><dt>glowup buddy top|side|off</dt><dd>Where Clawd sits on the status line</dd></div>
+            <div><dt>glowup mode [name…|off]</dt><dd>Pick Clawd's moods</dd></div>
+            <div><dt>glowup plugins</dt><dd>Animated themes: hacker, sakura, voltage</dd></div>
+          </dl>
+          <h3>tmux</h3>
+          <dl>
+            <div><dt>prefix T</dt><dd>Theme picker popup</dd></div>
+            <div><dt>prefix a</dt><dd>Claude in a side pane</dd></div>
+            <div><dt>prefix g</dt><dd>lazygit popup</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="end">
+    <div class="wrap">
+      <div class="reveal">
+        <h2>Give your terminal a glow-up.</h2>
+        <p class="sub" style="margin-bottom:30px">The first run asks for a theme and shows what it will change.</p>
+        <div class="install">
+          <code><b>$</b> curl -fsSL chxmxii.github.io/glowup/install.sh <span>|</span> bash</code>
+          <button class="copy" type="button" aria-label="Copy the install command" data-copy="curl -fsSL https://chxmxii.github.io/glowup/install.sh | bash"><i class="ph ph-copy"></i><span>Copy</span></button>
+        </div>
+      </div>
+      <img class="reel px reveal" style="--i:1" src="clawd/waiting.gif" width="376" height="78" alt="Clawd waving for attention" loading="lazy">
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>glowup by <a href="https://github.com/chxmxii">chxmxii</a>. Not affiliated with Anthropic.</span>
+    <span><a href="https://github.com/chxmxii/glowup">Source</a> &nbsp; <a href="https://github.com/chxmxii/glowup/issues">Issues</a></span>
+  </div>
+</footer>
+
+<script>
+  // palettes: [label, bg, fg, accent, accent2, green, yellow, red, blue], straight from glowup.sh
+  const T = {"catppuccin-mocha": ["Catppuccin Mocha", "#1e1e2e", "#cdd6f4", "#cba6f7", "#f5c2e7", "#a6e3a1", "#f9e2af", "#f38ba8", "#89b4fa"], "catppuccin-latte": ["Catppuccin Latte", "#eff1f5", "#4c4f69", "#8839ef", "#ea76cb", "#40a02b", "#df8e1d", "#d20f39", "#1e66f5"], "tokyo-night": ["Tokyo Night", "#1a1b26", "#c0caf5", "#7aa2f7", "#bb9af7", "#9ece6a", "#e0af68", "#f7768e", "#7aa2f7"], "dracula": ["Dracula", "#282a36", "#f8f8f2", "#bd93f9", "#ff79c6", "#50fa7b", "#f1fa8c", "#ff5555", "#8be9fd"], "gruvbox": ["Gruvbox Dark", "#282828", "#ebdbb2", "#fe8019", "#fabd2f", "#b8bb26", "#fabd2f", "#fb4934", "#83a598"], "nord": ["Nord", "#2e3440", "#eceff4", "#88c0d0", "#81a1c1", "#a3be8c", "#ebcb8b", "#bf616a", "#81a1c1"], "rose-pine": ["Ros\u00e9 Pine", "#191724", "#e0def4", "#ebbcba", "#c4a7e7", "#9ccfd8", "#f6c177", "#eb6f92", "#31748f"], "rose-pine-dawn": ["Ros\u00e9 Pine Dawn", "#faf4ed", "#575279", "#d7827e", "#907aa9", "#56949f", "#ea9d34", "#b4637a", "#286983"], "kanagawa": ["Kanagawa", "#1f1f28", "#dcd7ba", "#7e9cd8", "#957fb8", "#98bb6c", "#e6c384", "#e46876", "#7e9cd8"], "synthwave": ["Synthwave '84", "#241b2f", "#f4eeff", "#ff7edb", "#36f9f6", "#72f1b8", "#fede5d", "#fe4450", "#03edf9"], "everforest": ["Everforest", "#2d353b", "#d3c6aa", "#a7c080", "#83c092", "#a7c080", "#dbbc7f", "#e67e80", "#7fbbb3"], "one-dark": ["One Dark", "#282c34", "#abb2bf", "#61afef", "#c678dd", "#98c379", "#e5c07b", "#e06c75", "#61afef"], "solarized-dark": ["Solarized Dark", "#002b36", "#93a1a1", "#268bd2", "#2aa198", "#859900", "#b58900", "#dc322f", "#268bd2"], "ayu-mirage": ["Ayu Mirage", "#1f2430", "#cccac2", "#ffcc66", "#f28779", "#d5ff80", "#ffcc66", "#f28779", "#73d0ff"], "github-dark": ["GitHub Dark", "#0d1117", "#e6edf3", "#58a6ff", "#bc8cff", "#3fb950", "#d29922", "#ff7b72", "#58a6ff"], "monokai-pro": ["Monokai Pro", "#2d2a2e", "#fcfcfa", "#ffd866", "#ff6188", "#a9dc76", "#ffd866", "#ff6188", "#78dce8"]};
+
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select();
+            const ok = document.execCommand("copy"); t.remove(); return ok; }
+  }
+
+  const box = document.getElementById("palettes");
+  Object.entries(T).forEach(([id, [label, bg, fg, ...cs]], i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "pal reveal"; b.style.cssText = `--t-bg:${bg};--t-fg:${fg};--i:${i % 4}`;
+    b.setAttribute("aria-label", `Copy: glowup theme ${id}`);
+    b.innerHTML = `<span class="nm">${label}</span><span class="ln">glowup theme ${id}</span>
+      <span class="sw">${cs.map(c => `<span style="background:${c}"></span>`).join("")}</span><span class="done">copied</span>`;
+    b.addEventListener("click", async () => {
+      if (await copy(`glowup theme ${id}`)) { b.classList.add("copied"); setTimeout(() => b.classList.remove("copied"), 1400); }
+    });
+    box.append(b);
+  });
+
+  document.querySelectorAll(".copy").forEach(btn => btn.addEventListener("click", async () => {
+    const label = btn.querySelector("span"), icon = btn.querySelector("i");
+    const ok = await copy(btn.dataset.copy);
+    label.textContent = ok ? "Copied" : "Select it";
+    icon.className = ok ? "ph ph-check" : "ph ph-warning";
+    setTimeout(() => { label.textContent = "Copy"; icon.className = "ph ph-copy"; }, 1600);
+  }));
+
+  // reveal on entry (IntersectionObserver, no scroll listeners); no observer means everything just shows
+  const els = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }),
+                                        { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
+    els.forEach(el => io.observe(el));
+  } else els.forEach(el => el.classList.add("in"));
+
+  // nav border appears once the hero scrolls away
+  const nav = document.querySelector("header.nav");
+  new IntersectionObserver(([e]) => nav.style.borderBottomColor = e.isIntersecting ? "transparent" : "var(--line)")
+    .observe(document.querySelector(".hero h1"));
+</script>
+</body>
+</html>

@@ -4,8 +4,15 @@ One script to rebuild and theme a terminal: toolchain, shells, tmux, prompt and 
 
 ![glowup in Rosé Pine: tmux bar with Claude activity badges, starship prompt and the Claude Code status line](docs/hero.svg)
 
+**[chxmxii.github.io/glowup](https://chxmxii.github.io/glowup)** · install:
+
 ```bash
-./glowup.sh                     # pick a theme and install (first run)
+curl -fsSL https://chxmxii.github.io/glowup/install.sh | bash
+curl -fsSL https://chxmxii.github.io/glowup/install.sh | bash -s -- --theme nord -y   # options go to glowup install
+```
+
+```bash
+./glowup.sh                     # pick a theme and install (first run, from a clone)
 glowup theme [name|random]      # switch theme everywhere
 glowup claude [name]            # switch only Claude Code (hacker, sakura, glowup-nord …)
 glowup mode [name…|all|off]     # Clawd modes: beer, rapper, killer, doomsday, dune, explicit
@@ -14,6 +21,7 @@ glowup customize                # one menu for everything: theme, Claude theme, 
 glowup customize build          # design your prompt step by step, with a live preview beside every choice
 glowup                          # = glowup fetch: system info beside your OS logo (Fedora, macOS, Ubuntu…)
 glowup fetch [clawd|img] [-w N] [--ascii]  # … or beside Clawd, or any picture as terminal art
+glowup fetch --animate spin|rainbow|wave  # … and make the logo move until you press a key
 glowup tools [--check|--list]   # install / audit the toolchain
 glowup doctor                   # check setup
 glowup uninstall                # remove glowup's changes (backups kept)
