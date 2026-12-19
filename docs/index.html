@@ -8,432 +8,519 @@
 <meta property="og:title" content="glowup">
 <meta property="og:description" content="Theme your whole terminal with one command.">
 <meta property="og:image" content="https://chxmxii.github.io/glowup/clawd/reel.gif">
-<meta name="theme-color" content="#16161d">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='3' y='4' width='10' height='6' fill='%23d77757'/><rect x='1' y='6' width='14' height='2' fill='%23d77757'/><rect x='5' y='5' width='1' height='2' fill='%2316161d'/><rect x='10' y='5' width='1' height='2' fill='%2316161d'/><rect x='4' y='10' width='1' height='2' fill='%23d77757'/><rect x='6' y='10' width='1' height='2' fill='%23d77757'/><rect x='9' y='10' width='1' height='2' fill='%23d77757'/><rect x='11' y='10' width='1' height='2' fill='%23d77757'/></svg>">
+<meta name="theme-color" content="#121218">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text x='0' y='13' font-size='14' fill='%23d77757'>✦</text></svg>">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5/index.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
-<link rel="preload" as="image" href="hero.svg">
 <style>
-  /* one dark theme on purpose: it's a terminal tool, and every asset on the page is a dark terminal render */
+  /* Everything is text on a character grid. Line height is JetBrains Mono's own (1.32),
+     so block and box-drawing characters touch across lines like they do in a terminal. */
   :root {
-    --bg: #16161d; --raise: #1f1f28; --line: #2a2a37; --line-2: #363646;
-    --fg: #dcd7ba; --soft: #b8b4a0; --muted: #8f8d84;
-    --accent: #d77757; --accent-ink: #16161d;
-    --sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-    --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
-    --r: 10px;   /* one radius everywhere; pills only for the copy feedback */
-    --ease: cubic-bezier(.16, 1, .3, 1);
+    --bg: #121218; --fg: #dcd7ba; --soft: #a9a594; --muted: #6f6d66; --dim: #3a3a46;
+    --accent: #d77757;
+    --fs: 15px; --lh: 1.32; --row: calc(var(--fs) * var(--lh));
   }
-  *, *::before, *::after { box-sizing: border-box; }
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
-  body::before {   /* faint scanline grain, fixed so it never repaints on scroll */
-    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: .35;
-    background: repeating-linear-gradient(to bottom, rgb(255 255 255 / .012) 0 1px, transparent 1px 3px);
-  }
-  img { display: block; max-width: 100%; height: auto; }
-  a { color: inherit; }
-  code, kbd, pre, .mono { font-family: var(--mono); }
-  ::selection { background: var(--accent); color: var(--accent-ink); }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
-  .wrap { width: min(1200px, 100% - 48px); margin-inline: auto; }
-  .px { image-rendering: pixelated; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); color: var(--fg); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 400 var(--fs)/var(--lh) "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+         font-variant-ligatures: none; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  pre { margin: 0; font: inherit; white-space: pre; }
+  p { margin: 0; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  ::selection { background: var(--accent); color: var(--bg); }
+  :focus-visible { outline: 1px dashed var(--accent); outline-offset: 2px; }
+  .a { color: var(--accent); } .m { color: var(--muted); } .b { font-weight: 700; }
 
-  /* nav */
-  header.nav { position: sticky; top: 0; z-index: 10; height: 64px; border-bottom: 1px solid transparent;
-    background: rgb(22 22 29 / .82); backdrop-filter: blur(12px) saturate(140%); -webkit-backdrop-filter: blur(12px) saturate(140%); }
-  header.nav .wrap { height: 100%; display: flex; align-items: center; gap: 32px; }
-  .brand { display: flex; align-items: center; gap: 10px; font: 600 17px var(--mono); text-decoration: none; letter-spacing: -.02em; }
-  .brand i { color: var(--accent); font-style: normal; }
-  .nav nav { display: flex; gap: 26px; margin-left: auto; font-size: 14.5px; }
-  .nav nav a { color: var(--muted); text-decoration: none; transition: color .2s; }
-  .nav nav a:hover { color: var(--fg); }
-  .gh { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--line-2); border-radius: var(--r);
-    font-size: 14px; text-decoration: none; transition: border-color .2s, background .2s; }
-  .gh:hover { border-color: var(--muted); background: var(--raise); }
-  .gh img { width: 16px; height: 16px; }
+  #field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  main, header, footer { position: relative; z-index: 1; }
+  .col { width: min(112ch, 100% - 4ch); margin-inline: auto; }
+
+  /* top line */
+  header { padding-top: var(--row); }
+  header .col { display: flex; gap: 3ch; align-items: baseline; white-space: nowrap; }
+  header nav { display: flex; gap: 2ch; margin-left: auto; }
+  .lnk { color: #a9a594; transition: color .2s; white-space: pre; }
+  .lnk::before { content: "["; color: var(--dim); transition: color .2s; }
+  .lnk::after { content: "]"; color: var(--dim); transition: color .2s; }
+  .lnk:hover, .lnk[aria-selected="true"] { color: var(--fg); }
+  .lnk:hover::before, .lnk:hover::after, .lnk[aria-selected="true"]::before, .lnk[aria-selected="true"]::after { color: var(--accent); }
+
+  /* character boxes: JS draws ┌─┐ │ └─┘ around .in and snaps the box to whole cells */
+  .box { display: grid; grid-template-columns: 2ch minmax(0, 1fr) 2ch; }
+  .box > .t, .box > .f { grid-column: 1 / -1; color: var(--dim); overflow: hidden; }
+  .box > .t b { color: var(--fg); font-weight: 500; }
+  .box > .l, .box > .r { color: var(--dim); overflow: hidden; }
+  .box > .r { text-align: right; }
+  .box > .in { min-width: 0; }
 
   /* hero */
-  .hero { padding: 72px 0 96px; }
-  .hero .wrap { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 40px 56px; align-items: center; }
-  .hero h1 { grid-column: 1 / -1; margin-bottom: 0; }
-  h1 { font-size: clamp(36px, 5.2vw, 72px); line-height: 1.04; letter-spacing: -.035em; font-weight: 650; margin: 0 0 22px; text-wrap: balance; }
-  h1 em { font-style: normal; color: var(--accent); }
-  .lede { color: var(--soft); font-size: 18px; max-width: 46ch; text-wrap: pretty; margin: 0 0 34px; }
-  .shot { border-radius: 14px; overflow: hidden; background: var(--raise);
-    box-shadow: 0 0 0 1px var(--line), 0 30px 80px -20px rgb(8 8 12 / .9); }
-  .shot img { width: 100%; }
-  .hero .shot { transform: perspective(1600px) rotateY(-6deg) rotateX(2deg); transition: transform .8s var(--ease); }
-  .hero .shot:hover { transform: none; }
+  .hero { padding: calc(var(--row) * 3) 0 var(--row); }
+  .logo { font-size: min(var(--fs), calc((100vw - 4ch) / 56 / .6)); line-height: var(--lh); color: var(--accent); }
+  .logo .sh { color: #6b3a2b; }
+  .logo { letter-spacing: -1px !important; }
+  .logo, .sprite { letter-spacing: -.5px; line-height: calc(var(--lh) * 1em - 1px); }   /* block glyphs overlap by a hair: no seams */
+  .tag { margin-top: var(--row); font-size: 1.3em; min-height: 1.32em; }
+  .cursor { display: inline-block; width: 1ch; background: var(--accent); color: transparent; margin-left: .15ch; }
+  .sub { color: #a9a594; max-width: 72ch; }
+  .install { margin-top: calc(var(--row) * 1.5); max-width: 74ch; }
+  .install .in { display: flex; gap: 2ch; align-items: baseline; overflow-x: auto; scrollbar-width: none; }
+  .install .in::-webkit-scrollbar { display: none; }
+  .install code { font: inherit; white-space: pre; }
+  .copy { color: var(--bg); background: var(--accent); padding: 0 1ch; white-space: pre; margin-left: auto; transition: filter .2s; position: sticky; right: 0; box-shadow: -1ch 0 0 var(--bg); }
+  .copy:hover { filter: brightness(1.12); }
+  .copy:active { filter: brightness(.88); }
+  .hint { color: var(--muted); margin-top: calc(var(--row) * .5); }
+  .hint a { color: #a9a594; border-bottom: 1px dashed var(--dim); }
+  .hint a:hover { color: var(--fg); border-color: var(--accent); }
+  .status { margin-top: calc(var(--row) * 2); }
 
-  /* install box: the one primary action, repeated at the end with the same label */
-  .install { display: flex; align-items: stretch; max-width: 620px; border: 1px solid var(--line-2); border-radius: var(--r);
-    background: var(--raise); font: 14px/1 var(--mono); overflow: hidden; }
-  .install code { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 16px 18px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .install code::-webkit-scrollbar { display: none; }
-  .install code b { color: var(--accent); font-weight: 500; user-select: none; }
-  .install code span { color: var(--muted); }
-  .copy { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 0 18px; border: 0; cursor: pointer;
-    background: var(--accent); color: var(--accent-ink); font: 600 14px var(--sans); transition: filter .2s, transform .1s; }
-  .copy:hover { filter: brightness(1.08); }
-  .copy:active { transform: scale(.97); }
-  .copy i { font-size: 17px; }
-  .alt { margin-top: 18px; font-size: 14px; color: var(--muted); }
-  .alt a { color: var(--soft); text-underline-offset: 3px; text-decoration-color: var(--line-2); }
-  .alt a:hover { text-decoration-color: var(--accent); }
+  section { padding-top: calc(var(--row) * 5); }
+  h2 { font: inherit; font-size: 1.6em; font-weight: 700; margin: 0 0 calc(var(--row) * .4); }
+  h2 .h { color: var(--accent); }
+  .gap { margin-top: var(--row); }
 
-  section { padding: 112px 0; }
-  h2 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.1; letter-spacing: -.03em; font-weight: 620; margin: 0 0 16px; text-wrap: balance; }
-  .sub { color: var(--soft); font-size: 17px; max-width: 58ch; margin: 0; }
-  .cmd { font: 13.5px var(--mono); color: var(--accent); background: rgb(215 119 87 / .09); padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
-
-  /* Clawd: bento, five cells for five gifs */
-  .clawd-head { max-width: 720px; margin-bottom: 52px; }
-  .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
-  .cell { margin: 0; background: var(--raise); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; }
-  .cell img { width: 100%; border-radius: 6px; }
-  .cell figcaption { font-size: 14.5px; color: var(--soft); }
-  .cell figcaption b { color: var(--fg); font-weight: 560; }
-  .cell.big { grid-column: span 4; grid-row: span 2; padding: 34px;
-    background: radial-gradient(120% 90% at 0% 0%, rgb(215 119 87 / .14), transparent 60%), var(--raise); }
-  .cell.big figcaption { font-size: 16px; max-width: 46ch; }
-  .cell.sm { grid-column: span 2; }
-  .cell.half { grid-column: span 3; }
-
-  /* modes marquee (the page's only one) */
-  .modes { padding: 0 0 112px; }
-  .modes .wrap { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; }
-  .modes h3 { font-size: 22px; letter-spacing: -.02em; font-weight: 600; margin: 0; }
-  .track { overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-  .belt { display: flex; gap: 16px; width: max-content; animation: belt 48s linear infinite; }
-  .track:hover .belt { animation-play-state: paused; }
-  .belt figure { margin: 0; width: 330px; }
-  .belt img { width: 100%; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
-  .belt figcaption { font: 13px var(--mono); color: var(--muted); margin-top: 10px; }
-  @keyframes belt { to { transform: translateX(-50%); } }
+  /* sprites: bigger cells so his pixels read */
+  .sprite { font-size: min(24px, calc((100vw - 8ch) / 46 / .6)); line-height: var(--lh); }
+  .tabs { display: flex; flex-wrap: wrap; gap: .2em 1.5ch; align-items: baseline; }
+  .tabs + .tabs { margin-top: .3em; }
+  .tabs > .m { min-width: 7ch; }
+  .cap { color: #a9a594; min-height: calc(var(--row) * 2); margin-top: var(--row); }
 
   /* themes */
-  .themes { background: linear-gradient(to bottom, transparent, rgb(31 31 40 / .55) 20%, rgb(31 31 40 / .55) 80%, transparent); }
-  .themes-head { margin-bottom: 44px; }
-  .themes-head .sub code { color: var(--fg); }
-  .palettes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  .pal { position: relative; text-align: left; cursor: pointer; border: 0; border-radius: var(--r); padding: 18px 18px 16px;
-    background: var(--t-bg); color: var(--t-fg); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06);
-    transition: transform .35s var(--ease), box-shadow .35s var(--ease); font: inherit; }
-  .pal:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), 0 18px 40px -18px rgb(0 0 0 / .8); }
-  .pal:active { transform: translateY(-1px) scale(.99); }
-  .pal .nm { font: 500 14px var(--mono); }
-  .pal .ln { display: block; font: 12.5px var(--mono); opacity: .62; margin-top: 2px; }
-  .pal .sw { display: flex; gap: 4px; margin-top: 16px; }
-  .pal .sw span { flex: 1; height: 8px; border-radius: 2px; }
-  .pal .done { position: absolute; top: 14px; right: 14px; font: 12px var(--mono); padding: 2px 8px; border-radius: 99px;
-    background: var(--t-fg); color: var(--t-bg); opacity: 0; transform: translateY(4px); transition: .25s var(--ease); }
-  .pal.copied .done { opacity: 1; transform: none; }
-  .all { margin-top: 22px; font-size: 14px; color: var(--muted); }
+  .themes { display: grid; grid-template-columns: 34ch minmax(0, 1fr); gap: 0 3ch; align-items: start; }
+  .tlist { display: flex; flex-direction: column; padding-top: var(--row); }
+  .trow { display: flex; gap: 1ch; padding: 0 1ch; text-align: left; white-space: pre; transition: background .25s; }
+  .trow .nm { flex: 1; color: #a9a594; transition: color .25s; }
+  .trow .ptr { color: transparent; transition: color .25s; }
+  .trow:hover, .trow[aria-selected="true"] { background: #1c1c25; }
+  .trow[aria-selected="true"] .ptr { color: var(--accent); }
+  .trow[aria-selected="true"] .nm, .trow:hover .nm { color: var(--fg); }
+  .pvwrap .in { transition: background .6s ease; padding: calc(var(--row) * .5) 1ch; container-type: inline-size; }
+  .pv { font-size: min(var(--fs), calc(100cqw / 80 / .6));   /* the preview is ~80 cells wide: fit it to the box */ transition: color .6s; overflow: hidden; }
+  .cmdline { margin-bottom: calc(var(--row) * .5); }
 
-  /* shell: two renders side by side, captions under */
-  .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 28px; align-items: start; margin-top: 52px; }
-  .duo figure { margin: 0; }
-  .duo figcaption { margin-top: 18px; }
-  .duo figcaption h3 { margin: 0 0 6px; font-size: 19px; font-weight: 600; letter-spacing: -.015em; }
-  .duo figcaption p { margin: 0; color: var(--soft); font-size: 15px; max-width: 48ch; }
-  .duo .shot.tall { margin-top: 0; }
+  /* shell */
+  .duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--row) 0; }
+  .prompts .in pre { overflow: hidden; }
+  .prompts .lbl { color: var(--muted); }
+  .prompts .in pre + pre { margin-bottom: calc(var(--row) * .6); }
+  .fetch { display: flex; gap: 2ch; align-items: flex-start; }
+  .fetch .logo2 { font-size: min(13px, calc((100vw - 12ch) / 42 / .6)); line-height: var(--lh); flex: none; }
+  .fetch .info { font-size: .86em; color: #a9a594; overflow: hidden; }
+  .ctl { margin-top: calc(var(--row) * .6); }
 
-  /* commands */
-  .cmds { display: grid; grid-template-columns: 1fr 1fr; gap: 0 64px; margin-top: 52px; }
-  .grp h3 { font: 500 13px var(--mono); color: var(--accent); margin: 0 0 6px; padding-top: 28px; }
-  .grp dl { margin: 0; }
-  .grp div { display: grid; grid-template-columns: minmax(0, 15em) 1fr; gap: 24px; padding: 11px 0; border-bottom: 1px solid var(--line); }
-  .grp div:last-child { border-bottom: 0; }
-  .grp dt { font: 14px var(--mono); color: var(--fg); overflow-wrap: anywhere; }
-  .grp dd { margin: 0; color: var(--muted); font-size: 14.5px; }
+  /* commands, dotted leaders */
+  .cmds { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 4ch; }
+  .grp { margin-bottom: var(--row); }
+  .grp .g { color: var(--accent); }
+  .ld { display: flex; white-space: nowrap; }
+  .ld .d { flex: 1; overflow: hidden; color: var(--dim); }
+  .ld .d::before { content: " ..................................................................................................................... "; }
+  .ld .w { color: var(--muted); }
 
-  /* end */
-  .end { padding: 128px 0 96px; }
-  .end .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 48px; align-items: end; }
-  .end .reel { width: 376px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
-  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 13.5px; color: var(--muted); }
-  footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-  footer a { text-decoration: none; color: var(--soft); }
+  .end { padding-bottom: calc(var(--row) * 3); }
+  footer { padding-bottom: calc(var(--row) * 2); color: var(--muted); }
+  footer .rule { color: var(--dim); overflow: hidden; }
+  footer .col + .col { display: flex; justify-content: space-between; gap: 2ch; flex-wrap: wrap; }
+  footer a { color: #a9a594; }
   footer a:hover { color: var(--fg); }
 
-  /* motion: entry and reveal only; everything settles still */
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity .8s cubic-bezier(.16,1,.3,1), transform .8s cubic-bezier(.16,1,.3,1); }
+  .reveal.in-view { opacity: 1; transform: none; }
   @media (prefers-reduced-motion: no-preference) {
-    .rise { opacity: 0; transform: translateY(18px); animation: rise .9s var(--ease) forwards; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
-    @keyframes rise { to { opacity: 1; transform: none; } }
-    .reveal { opacity: 0; transform: translateY(26px); transition: opacity .9s var(--ease), transform .9s var(--ease); transition-delay: calc(var(--i, 0) * 70ms); }
-    .reveal.in { opacity: 1; transform: none; }
+    .cursor { animation: blink 1.1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .belt { animation: none; flex-wrap: wrap; width: auto; padding-inline: 24px; }
-    .belt [aria-hidden] { display: none; }
-    .hero .shot { transform: none; }
+    .reveal { opacity: 1; transform: none; transition: none; }
   }
-
-  @media (max-width: 1024px) {
-    .hero .wrap { grid-template-columns: minmax(0, 1fr); }
-    .hero .shot { transform: none; }
-    .palettes { grid-template-columns: repeat(3, 1fr); }
-    .cell.big { grid-column: span 6; grid-row: auto; }
-    .cell.sm, .cell.half { grid-column: span 3; }
+  @media (max-width: 1000px) {
+    .themes, .duo, .cmds { grid-template-columns: minmax(0, 1fr); }
+    .tlist { flex-direction: row; flex-wrap: wrap; gap: 0 1ch; padding: 0 0 var(--row); }
+    .trow { padding: 0 .5ch; } .trow .sw, .trow .ptr { display: none; }
+    .duo > * + * { margin-top: var(--row); }
   }
-  @media (max-width: 768px) {
-    .wrap { width: calc(100% - 32px); }
-    .nav nav { display: none; }
-    .gh { margin-left: auto; }
-    .hero { padding: 40px 0 64px; }
-    section { padding: 80px 0; }
-    .bento { grid-template-columns: 1fr; }
-    .cell.big, .cell.sm, .cell.half { grid-column: auto; }
-    .cell.big { padding: 22px; }
-    .palettes { grid-template-columns: 1fr 1fr; }
-    .duo, .cmds { grid-template-columns: 1fr; }
-    .duo .shot.tall { margin-top: 0; }
-    .grp div { grid-template-columns: 1fr; gap: 2px; }
-    .end .wrap { grid-template-columns: minmax(0, 1fr); }
-    .end .reel { width: 100%; }
-    .belt figure { width: 260px; }
-    .install code { font-size: 13px; padding: 15px 14px; }
-    .copy { padding: 0 15px; }
-    .copy span { display: none; }   /* icon only on phones; aria-label keeps the name */
+  @media (max-width: 640px) {
+    :root { --fs: 13px; }
+    header nav .opt { display: none; }
+    .fetch { flex-direction: column; }
+    .ld .w { display: none; }
   }
 </style>
 </head>
 <body>
+<canvas id="field" aria-hidden="true"></canvas>
 
-<header class="nav">
-  <div class="wrap">
-    <a class="brand" href="#top"><i>✦</i> glowup</a>
+<header>
+  <div class="col">
+    <a href="#top" class="b"><span class="a">✦</span> glowup</a>
     <nav aria-label="Sections">
-      <a href="#clawd">Clawd</a>
-      <a href="#themes">Themes</a>
-      <a href="#shell">Shell</a>
-      <a href="#commands">Commands</a>
+      <a class="lnk opt" href="#clawd">clawd</a>
+      <a class="lnk opt" href="#themes">themes</a>
+      <a class="lnk opt" href="#shell">shell</a>
+      <a class="lnk" href="https://github.com/chxmxii/glowup">github ↗</a>
     </nav>
-    <a class="gh" href="https://github.com/chxmxii/glowup"><img src="https://cdn.simpleicons.org/github/dcd7ba" alt="" width="16" height="16">GitHub</a>
   </div>
 </header>
 
 <main id="top">
-  <div class="hero">
-    <div class="wrap">
-      <h1 class="rise">Theme your whole terminal<br>with <em>one command.</em></h1>
-      <div>
-        <p class="lede rise" style="--i:1">Shell, prompt, tmux, git and Claude Code switch palettes together. Sixteen themes, and your old configs are backed up first.</p>
-        <div class="rise" style="--i:2">
-          <div class="install">
-            <code><b>$</b> curl -fsSL chxmxii.github.io/glowup/install.sh <span>|</span> bash</code>
-            <button class="copy" type="button" aria-label="Copy the install command" data-copy="curl -fsSL https://chxmxii.github.io/glowup/install.sh | bash"><i class="ph ph-copy"></i><span>Copy</span></button>
+  <div class="hero col">
+    <pre class="logo" role="img" aria-label="glowup">
+ ██████╗ ██╗      ██████╗ ██╗    ██╗██╗   ██╗██████╗
+██╔════╝ ██║     ██╔═══██╗██║    ██║██║   ██║██╔══██╗
+██║  ███╗██║     ██║   ██║██║ █╗ ██║██║   ██║██████╔╝
+██║   ██║██║     ██║   ██║██║███╗██║██║   ██║██╔═══╝
+╚██████╔╝███████╗╚██████╔╝╚███╔███╔╝╚██████╔╝██║
+ ╚═════╝ ╚══════╝ ╚═════╝  ╚══╝╚══╝  ╚═════╝ ╚═╝</pre>
+    <p class="tag"><span class="a">❯ </span><span id="tag" data-text="theme your whole terminal with one command."></span><span class="cursor">█</span></p>
+    <p class="sub">Shell, prompt, tmux, git and Claude Code switch palettes together. Sixteen themes, and your old configs are backed up first.</p>
+
+    <div class="box install" data-title="install">
+      <div class="in">
+        <code><span class="a">$</span> curl -fsSL chxmxii.github.io/glowup/install.sh <span class="m">|</span> bash</code>
+        <button class="copy" type="button" data-copy="curl -fsSL https://chxmxii.github.io/glowup/install.sh | bash">copy</button>
+      </div>
+    </div>
+    <p class="hint">linux, macos and wsl. read it first: <a href="install.sh">install.sh</a> or <a href="https://github.com/chxmxii/glowup">the repo</a></p>
+
+    <div class="box status" data-title="claude code status line">
+      <div class="in"><pre class="sprite" id="hero-clawd" role="img" aria-label="Clawd marching on the status line"></pre></div>
+    </div>
+  </div>
+
+  <section id="clawd" class="col">
+    <h2 class="reveal"><span class="h">#</span> Clawd works while Claude does.</h2>
+    <p class="sub reveal">A pixel mascot on the Claude Code status line. These are the real script's frames.</p>
+    <div class="box gap reveal" data-title="clawd">
+      <div class="in">
+        <div class="tabs" role="tablist" id="states"><span class="m">state</span></div>
+        <div class="tabs" role="tablist" id="moods"><span class="m">mood</span></div>
+        <pre class="sprite gap" id="stage" role="img" aria-label="Clawd"></pre>
+        <p class="cap" id="cap" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="themes" class="col">
+    <h2 class="reveal"><span class="h">#</span> Sixteen palettes. One switch.</h2>
+    <p class="sub reveal">Pick one to see glowup's own preview in it. Pick it again to copy the command.</p>
+    <div class="themes gap reveal">
+      <div class="tlist" id="tlist" role="listbox" aria-label="Themes"></div>
+      <div class="box pvwrap" data-title="glowup preview" id="pvbox">
+        <div class="in">
+          <p class="cmdline"><span class="a">❯ </span><span id="pvcmd"></span><span class="cursor">█</span></p>
+          <pre class="pv" id="pv"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="shell" class="col">
+    <h2 class="reveal"><span class="h">#</span> A shell that looks like yours.</h2>
+    <p class="sub reveal">Design a prompt with a live preview, then show it off beside your distro's logo.</p>
+    <div class="duo gap">
+      <div class="box prompts reveal" data-title="glowup customize build">
+        <div class="in" id="prompts"></div>
+      </div>
+      <div class="box reveal" data-title="glowup fetch">
+        <div class="in">
+          <div class="fetch"><pre class="logo2" id="flogo" role="img" aria-label="The Fedora logo"></pre><pre class="info" id="finfo"></pre></div>
+          <div class="tabs ctl" id="fctl"><span class="m">--animate</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="commands" class="col">
+    <h2 class="reveal"><span class="h">#</span> Everything is one command away.</h2>
+    <p class="sub reveal">Or open the menu: <span class="a">glowup customize</span></p>
+    <div class="box gap reveal" data-title="glowup --help">
+      <div class="in cmds">
+        <div>
+          <div class="grp"><div class="g">look</div>
+            <div class="ld"><span>glowup theme [name|random]</span><span class="d"></span><span class="w">switch everywhere</span></div>
+            <div class="ld"><span>glowup prompt minimal</span><span class="d"></span><span class="w">one quiet line</span></div>
+            <div class="ld"><span>glowup customize build</span><span class="d"></span><span class="w">design a prompt</span></div>
+            <div class="ld"><span>glowup fetch --animate spin</span><span class="d"></span><span class="w">logo + system info</span></div>
           </div>
-          <p class="alt">Linux, macOS and WSL. Prefer to read it first? <a href="install.sh">See the installer</a> or <a href="https://github.com/chxmxii/glowup">clone the repo</a>.</p>
+          <div class="grp"><div class="g">setup</div>
+            <div class="ld"><span>glowup tools --check</span><span class="d"></span><span class="w">what's missing</span></div>
+            <div class="ld"><span>glowup doctor</span><span class="d"></span><span class="w">check everything</span></div>
+            <div class="ld"><span>glowup uninstall</span><span class="d"></span><span class="w">restore originals</span></div>
+          </div>
         </div>
-      </div>
-      <div class="shot rise" style="--i:3">
-        <img src="hero.svg" width="786" height="374" alt="A terminal themed in Rosé Pine by glowup: tmux bar with Claude activity badges, a starship prompt and Clawd on the Claude Code status line">
-      </div>
-    </div>
-  </div>
-
-  <section id="clawd">
-    <div class="wrap">
-      <div class="clawd-head reveal">
-        <h2>Clawd works while Claude does.</h2>
-        <p class="sub">A pixel mascot on the Claude Code status line. He marches while it works, waves when it needs you and naps when the session goes quiet.</p>
-      </div>
-      <div class="bento">
-        <figure class="cell big reveal">
-          <img class="px" src="clawd/reel.gif" width="376" height="78" alt="Clawd cycling through working, running, waiting, celebrating, dancing, smoking, napping, recharging and dead" loading="lazy">
-          <figcaption><b>Every state, live.</b> Gaits change every twenty seconds while a task runs; a finished task gets a little celebration with hearts.</figcaption>
-        </figure>
-        <figure class="cell sm reveal" style="--i:1">
-          <img class="px" src="clawd/smoke.gif" width="376" height="78" alt="Clawd in sunglasses on a smoke break" loading="lazy">
-          <figcaption><b>Smoke break</b> between tasks, shades on.</figcaption>
-        </figure>
-        <figure class="cell sm reveal" style="--i:2">
-          <img class="px" src="clawd/recharge.gif" width="376" height="78" alt="Clawd recharging" loading="lazy">
-          <figcaption><b>Recharging</b> once the context passes 90%.</figcaption>
-        </figure>
-        <figure class="cell half reveal">
-          <img class="px" src="clawd/dance.gif" width="376" height="78" alt="Clawd dancing" loading="lazy">
-          <figcaption><b>Idle routines:</b> strolls, dances, jumping jacks and waves.</figcaption>
-        </figure>
-        <figure class="cell half reveal" style="--i:1">
-          <img class="px" src="clawd/dead.gif" width="376" height="78" alt="Clawd greyed out with crossed eyes" loading="lazy">
-          <figcaption><b>Out cold</b> when you hit the five-hour limit.</figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
-
-  <div class="modes">
-    <div class="wrap reveal">
-      <h3>Six moods, rotating every five minutes.</h3>
-      <code class="cmd">glowup mode all</code>
-    </div>
-    <div class="track">
-      <div class="belt">
-        <figure><img class="px" src="clawd/mode-doomsday.gif" width="376" height="78" alt="Clawd as a caped villain snapping his fingers" loading="lazy"><figcaption>doomsday</figcaption></figure>
-        <figure><img class="px" src="clawd/mode-dune.gif" width="376" height="78" alt="Clawd sandwalking as a worm rises" loading="lazy"><figcaption>dune</figcaption></figure>
-        <figure><img class="px" src="clawd/mode-killer.gif" width="376" height="78" alt="Clawd in a white mask" loading="lazy"><figcaption>killer</figcaption></figure>
-        <figure><img class="px" src="clawd/mode-rapper.gif" width="376" height="78" alt="Clawd as a rapper" loading="lazy"><figcaption>rapper</figcaption></figure>
-        <figure><img class="px" src="clawd/mode-beer.gif" width="376" height="78" alt="Clawd with a beer" loading="lazy"><figcaption>beer</figcaption></figure>
-        <figure><img class="px" src="clawd/mode-explicit.gif" width="376" height="78" alt="Clawd cursing behind a censor bar" loading="lazy"><figcaption>explicit</figcaption></figure>
-        <!-- second copy makes the loop seamless; hidden from screen readers -->
-        <figure aria-hidden="true"><img class="px" src="clawd/mode-doomsday.gif" width="376" height="78" alt="" loading="lazy"><figcaption>doomsday</figcaption></figure>
-        <figure aria-hidden="true"><img class="px" src="clawd/mode-dune.gif" width="376" height="78" alt="" loading="lazy"><figcaption>dune</figcaption></figure>
-        <figure aria-hidden="true"><img class="px" src="clawd/mode-killer.gif" width="376" height="78" alt="" loading="lazy"><figcaption>killer</figcaption></figure>
-        <figure aria-hidden="true"><img class="px" src="clawd/mode-rapper.gif" width="376" height="78" alt="" loading="lazy"><figcaption>rapper</figcaption></figure>
-        <figure aria-hidden="true"><img class="px" src="clawd/mode-beer.gif" width="376" height="78" alt="" loading="lazy"><figcaption>beer</figcaption></figure>
-        <figure aria-hidden="true"><img class="px" src="clawd/mode-explicit.gif" width="376" height="78" alt="" loading="lazy"><figcaption>explicit</figcaption></figure>
-      </div>
-    </div>
-  </div>
-
-  <section id="themes" class="themes">
-    <div class="wrap">
-      <div class="themes-head reveal">
-        <h2>Sixteen palettes. One switch.</h2>
-        <p class="sub">Every tool picks up the new colours at once. Click a palette to copy its command, or let <code>glowup theme random</code> decide.</p>
-      </div>
-      <div class="palettes" id="palettes"></div>
-      <p class="all">See them all rendered: <a href="themes.svg">full theme gallery</a>.</p>
-    </div>
-  </section>
-
-  <section id="shell">
-    <div class="wrap">
-      <div class="reveal">
-        <h2>A shell that looks like yours.</h2>
-        <p class="sub">Design a prompt step by step with a live preview, then show it off beside your distro's logo.</p>
-      </div>
-      <div class="duo">
-        <figure class="reveal">
-          <div class="shot"><img src="prompts.svg" width="666" height="234" alt="Three prompts made with glowup customize build: round blocks, arrow blocks and plain text" loading="lazy"></div>
-          <figcaption>
-            <h3><code class="cmd">glowup customize build</code></h3>
-            <p>Pick a style, the segments, your name, one or two lines and a symbol. Empty segments vanish cleanly.</p>
-          </figcaption>
-        </figure>
-        <figure class="reveal" style="--i:1">
-          <div class="shot tall"><img src="fetch.svg" width="932" height="474" alt="glowup fetch: the Fedora logo beside system information" loading="lazy"></div>
-          <figcaption>
-            <h3><code class="cmd">glowup fetch --animate spin</code></h3>
-            <p>Your OS logo, Clawd or any picture beside your system info. Spin it, wave it or run a rainbow through it.</p>
-          </figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
-
-  <section id="commands">
-    <div class="wrap">
-      <div class="reveal">
-        <h2>Everything is one command away.</h2>
-        <p class="sub">Or skip them all and open the menu with <code class="cmd">glowup customize</code>.</p>
-      </div>
-      <div class="cmds">
-        <div class="grp reveal">
-          <h3>look</h3>
-          <dl>
-            <div><dt>glowup theme [name|random]</dt><dd>Switch the palette everywhere</dd></div>
-            <div><dt>glowup prompt minimal</dt><dd>One quiet line: folder, branch, symbol</dd></div>
-            <div><dt>glowup fetch [clawd|image]</dt><dd>System info beside a logo or picture</dd></div>
-            <div><dt>glowup font</dt><dd>Install JetBrainsMono Nerd Font</dd></div>
-          </dl>
-          <h3>setup</h3>
-          <dl>
-            <div><dt>glowup tools --check</dt><dd>See which CLI tools are missing</dd></div>
-            <div><dt>glowup doctor</dt><dd>Check the whole setup</dd></div>
-            <div><dt>glowup uninstall</dt><dd>Restore your original configs</dd></div>
-          </dl>
-        </div>
-        <div class="grp reveal" style="--i:1">
-          <h3>claude code</h3>
-          <dl>
-            <div><dt>glowup claude [name]</dt><dd>Claude Code's theme on its own</dd></div>
-            <div><dt>glowup buddy top|side|off</dt><dd>Where Clawd sits on the status line</dd></div>
-            <div><dt>glowup mode [name…|off]</dt><dd>Pick Clawd's moods</dd></div>
-            <div><dt>glowup plugins</dt><dd>Animated themes: hacker, sakura, voltage</dd></div>
-          </dl>
-          <h3>tmux</h3>
-          <dl>
-            <div><dt>prefix T</dt><dd>Theme picker popup</dd></div>
-            <div><dt>prefix a</dt><dd>Claude in a side pane</dd></div>
-            <div><dt>prefix g</dt><dd>lazygit popup</dd></div>
-          </dl>
+        <div>
+          <div class="grp"><div class="g">claude code</div>
+            <div class="ld"><span>glowup claude [name]</span><span class="d"></span><span class="w">its theme alone</span></div>
+            <div class="ld"><span>glowup buddy top|side|off</span><span class="d"></span><span class="w">where clawd sits</span></div>
+            <div class="ld"><span>glowup mode [name…|off]</span><span class="d"></span><span class="w">clawd's moods</span></div>
+            <div class="ld"><span>glowup plugins</span><span class="d"></span><span class="w">animated themes</span></div>
+          </div>
+          <div class="grp"><div class="g">tmux</div>
+            <div class="ld"><span>prefix T</span><span class="d"></span><span class="w">theme picker</span></div>
+            <div class="ld"><span>prefix a</span><span class="d"></span><span class="w">claude side pane</span></div>
+            <div class="ld"><span>prefix g</span><span class="d"></span><span class="w">lazygit popup</span></div>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <div class="end">
-    <div class="wrap">
-      <div class="reveal">
-        <h2>Give your terminal a glow-up.</h2>
-        <p class="sub" style="margin-bottom:30px">The first run asks for a theme and shows what it will change.</p>
-        <div class="install">
-          <code><b>$</b> curl -fsSL chxmxii.github.io/glowup/install.sh <span>|</span> bash</code>
-          <button class="copy" type="button" aria-label="Copy the install command" data-copy="curl -fsSL https://chxmxii.github.io/glowup/install.sh | bash"><i class="ph ph-copy"></i><span>Copy</span></button>
-        </div>
+  <section class="col end">
+    <h2 class="reveal"><span class="h">#</span> Give your terminal a glow-up.</h2>
+    <p class="sub reveal">The first run asks for a theme and shows what it will change.</p>
+    <div class="box install reveal" data-title="install">
+      <div class="in">
+        <code><span class="a">$</span> curl -fsSL chxmxii.github.io/glowup/install.sh <span class="m">|</span> bash</code>
+        <button class="copy" type="button" data-copy="curl -fsSL https://chxmxii.github.io/glowup/install.sh | bash">copy</button>
       </div>
-      <img class="reel px reveal" style="--i:1" src="clawd/waiting.gif" width="376" height="78" alt="Clawd waving for attention" loading="lazy">
     </div>
-  </div>
+    <pre class="sprite reveal" id="end-clawd" style="margin-top:calc(var(--row) * 2)" role="img" aria-label="Clawd waving"></pre>
+  </section>
 </main>
 
 <footer>
-  <div class="wrap">
-    <span>glowup by <a href="https://github.com/chxmxii">chxmxii</a>. Not affiliated with Anthropic.</span>
-    <span><a href="https://github.com/chxmxii/glowup">Source</a> &nbsp; <a href="https://github.com/chxmxii/glowup/issues">Issues</a></span>
+  <div class="col"><pre class="rule" aria-hidden="true">──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</pre></div>
+  <div class="col">
+    <span>glowup by <a href="https://github.com/chxmxii">chxmxii</a>. not affiliated with Anthropic.</span>
+    <span><a href="https://github.com/chxmxii/glowup">source</a>  <a href="https://github.com/chxmxii/glowup/issues">issues</a></span>
   </div>
 </footer>
 
+<script src="data.js"></script>
 <script>
-  // palettes: [label, bg, fg, accent, accent2, green, yellow, red, blue], straight from glowup.sh
-  const T = {"catppuccin-mocha": ["Catppuccin Mocha", "#1e1e2e", "#cdd6f4", "#cba6f7", "#f5c2e7", "#a6e3a1", "#f9e2af", "#f38ba8", "#89b4fa"], "catppuccin-latte": ["Catppuccin Latte", "#eff1f5", "#4c4f69", "#8839ef", "#ea76cb", "#40a02b", "#df8e1d", "#d20f39", "#1e66f5"], "tokyo-night": ["Tokyo Night", "#1a1b26", "#c0caf5", "#7aa2f7", "#bb9af7", "#9ece6a", "#e0af68", "#f7768e", "#7aa2f7"], "dracula": ["Dracula", "#282a36", "#f8f8f2", "#bd93f9", "#ff79c6", "#50fa7b", "#f1fa8c", "#ff5555", "#8be9fd"], "gruvbox": ["Gruvbox Dark", "#282828", "#ebdbb2", "#fe8019", "#fabd2f", "#b8bb26", "#fabd2f", "#fb4934", "#83a598"], "nord": ["Nord", "#2e3440", "#eceff4", "#88c0d0", "#81a1c1", "#a3be8c", "#ebcb8b", "#bf616a", "#81a1c1"], "rose-pine": ["Ros\u00e9 Pine", "#191724", "#e0def4", "#ebbcba", "#c4a7e7", "#9ccfd8", "#f6c177", "#eb6f92", "#31748f"], "rose-pine-dawn": ["Ros\u00e9 Pine Dawn", "#faf4ed", "#575279", "#d7827e", "#907aa9", "#56949f", "#ea9d34", "#b4637a", "#286983"], "kanagawa": ["Kanagawa", "#1f1f28", "#dcd7ba", "#7e9cd8", "#957fb8", "#98bb6c", "#e6c384", "#e46876", "#7e9cd8"], "synthwave": ["Synthwave '84", "#241b2f", "#f4eeff", "#ff7edb", "#36f9f6", "#72f1b8", "#fede5d", "#fe4450", "#03edf9"], "everforest": ["Everforest", "#2d353b", "#d3c6aa", "#a7c080", "#83c092", "#a7c080", "#dbbc7f", "#e67e80", "#7fbbb3"], "one-dark": ["One Dark", "#282c34", "#abb2bf", "#61afef", "#c678dd", "#98c379", "#e5c07b", "#e06c75", "#61afef"], "solarized-dark": ["Solarized Dark", "#002b36", "#93a1a1", "#268bd2", "#2aa198", "#859900", "#b58900", "#dc322f", "#268bd2"], "ayu-mirage": ["Ayu Mirage", "#1f2430", "#cccac2", "#ffcc66", "#f28779", "#d5ff80", "#ffcc66", "#f28779", "#73d0ff"], "github-dark": ["GitHub Dark", "#0d1117", "#e6edf3", "#58a6ff", "#bc8cff", "#3fb950", "#d29922", "#ff7b72", "#58a6ff"], "monokai-pro": ["Monokai Pro", "#2d2a2e", "#fcfcfa", "#ffd866", "#ff6188", "#a9dc76", "#ffd866", "#ff6188", "#78dce8"]};
+(() => {
+  const D = window.GLOWUP, $ = s => document.querySelector(s);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
-  async function copy(text) {
-    try { await navigator.clipboard.writeText(text); return true; }
-    catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select();
-            const ok = document.execCommand("copy"); t.remove(); return ok; }
-  }
+  // a line is [[text, fg, bg, bold]...]; 0 keeps the surrounding colour
+  const runHTML = ([t, fg, bg, b]) => (fg || bg || b)
+    ? `<span style="${fg ? `color:${fg};` : ""}${bg ? `background:${bg};` : ""}${b ? "font-weight:700" : ""}">${esc(t)}</span>` : esc(t);
+  const paint = (el, lines) => { el.innerHTML = lines.map(l => l.map(runHTML).join("")).join("\n"); };
 
-  const box = document.getElementById("palettes");
-  Object.entries(T).forEach(([id, [label, bg, fg, ...cs]], i) => {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "pal reveal"; b.style.cssText = `--t-bg:${bg};--t-fg:${fg};--i:${i % 4}`;
-    b.setAttribute("aria-label", `Copy: glowup theme ${id}`);
-    b.innerHTML = `<span class="nm">${label}</span><span class="ln">glowup theme ${id}</span>
-      <span class="sw">${cs.map(c => `<span style="background:${c}"></span>`).join("")}</span><span class="done">copied</span>`;
-    b.addEventListener("click", async () => {
-      if (await copy(`glowup theme ${id}`)) { b.classList.add("copied"); setTimeout(() => b.classList.remove("copied"), 1400); }
-    });
-    box.append(b);
+  // ── boxes: whole cells, drawn with characters ─────────────────────────────────────
+  const probe = document.createElement("span"); probe.textContent = "0".repeat(100);
+  probe.style.cssText = "position:absolute;visibility:hidden;white-space:pre;left:-9999px"; document.body.append(probe);
+  const boxes = [...document.querySelectorAll(".box")].map(box => {
+    const inner = box.querySelector(".in"), mk = c => { const e = document.createElement("pre"); e.className = c; e.setAttribute("aria-hidden", "true"); return e; };
+    const t = mk("t"), l = mk("l"), r = mk("r"), f = mk("f");
+    box.prepend(t); box.insertBefore(l, inner); inner.after(r); box.append(f);
+    return { box, inner, t, l, r, f, title: box.dataset.title || "" };
   });
+  function layout() {
+    const cw = probe.getBoundingClientRect().width / 100, lh = parseFloat(getComputedStyle(document.body).lineHeight);
+    for (const b of boxes) { b.box.style.width = ""; b.inner.style.minHeight = ""; }
+    for (const b of boxes) {
+      const n = Math.max(12, Math.floor(b.box.getBoundingClientRect().width / cw + 0.01));
+      b.box.style.width = n * cw + "px";
+      const rows = Math.max(1, Math.ceil(b.inner.scrollHeight / lh - 0.02));
+      b.inner.style.minHeight = rows * lh + "px";
+      const fill = n - 2 - (b.title ? b.title.length + 3 : 0);   // ┌ + "─ title " + fill + ┐ = n
+      b.t.innerHTML = "┌" + (b.title ? `─ <b>${esc(b.title)}</b> ` : "") + "─".repeat(Math.max(0, fill)) + "┐";
+      b.f.textContent = "└" + "─".repeat(n - 2) + "┘";
+      b.l.textContent = Array(rows).fill("│").join("\n");
+      b.r.textContent = b.l.textContent;
+    }
+  }
+  let lraf = 0; const relayout = () => { cancelAnimationFrame(lraf); lraf = requestAnimationFrame(layout); };
+  new ResizeObserver(relayout).observe(document.documentElement);
+  if (document.fonts) document.fonts.ready.then(relayout);
 
-  document.querySelectorAll(".copy").forEach(btn => btn.addEventListener("click", async () => {
-    const label = btn.querySelector("span"), icon = btn.querySelector("i");
-    const ok = await copy(btn.dataset.copy);
-    label.textContent = ok ? "Copied" : "Select it";
-    icon.className = ok ? "ph ph-check" : "ph ph-warning";
-    setTimeout(() => { label.textContent = "Copy"; icon.className = "ph ph-copy"; }, 1600);
+  // ── background: a slow field of characters that brightens near the pointer ─────────
+  const cv = $("#field"), cx = cv.getContext("2d"), RAMP = "  .,:;-=+*";
+  let W = 0, H = 0, CW = 0, LH = 18, cols = 0, rows = 0, px = -999, py = -999;
+  function size() {
+    const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx.font = "13px 'JetBrains Mono Variable', ui-monospace, monospace"; cx.textBaseline = "top";
+    CW = cx.measureText("0").width; cols = Math.ceil(W / CW); rows = Math.ceil(H / LH);
+  }
+  function field(t) {
+    cx.clearRect(0, 0, W, H);
+    const s = scrollY * 0.006;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      let v = Math.sin(x * 0.06 + t * 0.3) + Math.sin(y * 0.15 - t * 0.22 + s) + Math.sin((x + y) * 0.04 + t * 0.17)
+            + Math.sin(Math.hypot(x - cols * .72, y - rows * .28) * 0.11 - t * 0.45);
+      const d = Math.hypot(x * CW - px, y * LH - py), near = d < 170 ? 1 - d / 170 : 0;
+      v = (v + 4) / 8 + near * 0.45;
+      const i = Math.floor(Math.max(0, Math.min(.999, v * v * 1.05)) * RAMP.length);
+      if (i < 2) continue;
+      cx.fillStyle = near > .12 ? `rgba(215,119,87,${(0.08 + near * 0.55).toFixed(3)})` : `rgba(220,215,186,${(0.02 + (i - 2) * 0.011).toFixed(3)})`;
+      cx.fillText(RAMP[i], x * CW, y * LH);
+    }
+  }
+  size(); addEventListener("resize", size);
+  addEventListener("pointermove", e => { px = e.clientX; py = e.clientY; }, { passive: true });
+  if (document.fonts) document.fonts.ready.then(() => { size(); if (still) field(0); });
+  if (still) field(0);
+  else { let last = 0; const loop = now => { if (!document.hidden && now - last > 33) { field(now / 1000); last = now; } requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+
+  const vis0 = new Set(), io0 = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? vis0.add(e.target) : vis0.delete(e.target)));
+  const vio0 = el => io0.observe(el);
+  // ── logo: each character its own colour; a highlight sweeps across the columns ────────
+  const logo = $(".logo"), SH = "╗╝╚╔═║";
+  const L = logo.textContent.replace(/^\n/, "").split("\n");
+  logo.innerHTML = L.map(row => [...row].map((ch, x) => {
+    if (ch === " ") return " ";
+    if (SH.includes(ch)) return `<span class="sh">${ch}</span>`;
+    return `<span data-x="${x}">${ch}</span>`;
+  }).join("")).join("\n");
+  const lcells = [...logo.querySelectorAll("span[data-x]")].map(e => [e, +e.dataset.x]);
+  const mix = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(",")})`;
+  const BASE = [215, 119, 87], HI = [255, 222, 204];
+  function sweep(t) {
+    const pos = ((t % 6) / 6) * 110 - 25;   // column of the highlight; rests off-screen part of the time
+    for (const [e, x] of lcells) { const d = Math.abs(x - pos); e.style.color = d < 9 ? mix(BASE, HI, (1 - d / 9) ** 2) : ""; }
+  }
+  if (!still) { let last = 0; vio0(logo); const lg = now => { if (vis0.has(logo) && now - last > 33) { sweep(now / 1000); last = now; } requestAnimationFrame(lg); }; requestAnimationFrame(lg); }
+
+  // ── typed tagline ──────────────────────────────────────────────────────────────────
+  const tag = $("#tag"), text = tag.dataset.text;
+  if (still) tag.textContent = text;
+  else { let i = 0; setTimeout(function type() { tag.textContent = text.slice(0, ++i); if (i < text.length) setTimeout(type, 24 + Math.random() * 38); }, 450); }
+
+  // ── copy ───────────────────────────────────────────────────────────────────────────
+  async function copy(s) {
+    try { await navigator.clipboard.writeText(s); return true; }
+    catch { const t = document.createElement("textarea"); t.value = s; document.body.append(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok; }
+  }
+  document.querySelectorAll(".copy").forEach(b => b.addEventListener("click", async () => {
+    b.textContent = (await copy(b.dataset.copy)) ? "copied" : "select it"; setTimeout(() => b.textContent = "copy", 1500);
   }));
 
-  // reveal on entry (IntersectionObserver, no scroll listeners); no observer means everything just shows
-  const els = document.querySelectorAll(".reveal");
-  if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }),
-                                        { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
-    els.forEach(el => io.observe(el));
-  } else els.forEach(el => el.classList.add("in"));
+  // ── frame players: real status-line frames, only while on screen ─────────────────────
+  const visible = new Set(), vio = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
+  function player(el, frames, ms = 520) {
+    let i = 0, f = frames; paint(el, f[0]); vio.observe(el);
+    if (!still) setInterval(() => { if (visible.has(el) && !document.hidden) paint(el, f[i = (i + 1) % f.length]); }, ms);
+    return { set(nf) { f = nf; i = 0; paint(el, f[0]); } };
+  }
+  player($("#hero-clawd"), D.clawd.working);
+  player($("#end-clawd"), D.clawd.waiting);
 
-  // nav border appears once the hero scrolls away
-  const nav = document.querySelector("header.nav");
-  new IntersectionObserver(([e]) => nav.style.borderBottomColor = e.isIntersecting ? "transparent" : "var(--line)")
-    .observe(document.querySelector(".hero h1"));
+  const CAPS = {
+    working: "Marching while Claude works. The gait changes every twenty seconds.",
+    waiting: "Waving: Claude needs you.", done: "Task done. A small celebration, with hearts.",
+    nap: "Five quiet minutes later, asleep.", dance: "One of the idle routines between tasks.",
+    smoke: "Smoke break between tasks, shades on.", recharge: "Context past 90%: recharging.",
+    dead: "Five-hour limit hit: out cold.",
+  };
+  const stage = player($("#stage"), D.clawd.working, 560), cap = $("#cap"), tabs = [];
+  const order = [...Object.keys(CAPS), "doomsday", "dune", "killer", "rapper", "beer", "explicit"];
+  let k = 0, cycle = 0;
+  function pick(name, auto) {
+    stage.set(D.clawd[name]); k = order.indexOf(name);
+    cap.innerHTML = CAPS[name] ? esc(CAPS[name]) : `Mood <span class="a">${name}</span>. Moods rotate every five minutes with <span class="a">glowup mode all</span>.`;
+    tabs.forEach(t => t.setAttribute("aria-selected", t.dataset.n === name));
+    if (!auto) clearInterval(cycle);
+  }
+  order.forEach(n => {
+    const b = document.createElement("button"); b.className = "lnk"; b.type = "button"; b.setAttribute("role", "tab"); b.dataset.n = n; b.textContent = n;
+    b.addEventListener("click", () => pick(n));
+    (CAPS[n] ? $("#states") : $("#moods")).append(b); tabs.push(b);
+  });
+  pick("working", true);
+  if (!still) cycle = setInterval(() => { if (visible.has($("#stage"))) pick(order[(k + 1) % order.length], true); }, 6500);
+
+  // ── themes: real previews, decoded in when switched ──────────────────────────────────
+  const pv = $("#pv"), pvin = $("#pvbox .in"), pvcmd = $("#pvcmd"), list = $("#tlist"), ids = Object.keys(D.themes);
+  const GLYPHS = "░▒▓#%*+=-:.";
+  let decodeId = 0, typing = 0, auto = 0, ti = ids.indexOf("kanagawa");
+  const noise = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
+  function decode(lines) {
+    const id = ++decodeId, t0 = performance.now(), dur = still ? 0 : 700;
+    const step = now => {
+      if (id !== decodeId) return;
+      const p = dur ? Math.min(1, (now - t0) / dur) : 1, tick = Math.floor(now / 45);
+      paint(pv, p >= 1 ? lines : lines.map((l, y) => { let x = 0; return l.map(([t, fg, bg, b]) => [[...t].map(ch => {
+        const cx_ = x++; if (ch === " ") return ch;
+        return noise(cx_, y) < p * 1.35 - (y / lines.length) * 0.35 ? ch : GLYPHS[(cx_ * 3 + y + tick) % GLYPHS.length];
+      }).join(""), fg, bg, b]); }));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function show(id, user) {
+    const th = D.themes[id]; ti = ids.indexOf(id);
+    [...list.children].forEach(r => r.setAttribute("aria-selected", r.dataset.id === id));
+    pvin.style.background = th.bg; pv.style.color = th.fg;
+    const cmd = `glowup theme ${id}`; clearInterval(typing);
+    if (still) pvcmd.textContent = cmd;
+    else { let i = 0; pvcmd.textContent = ""; typing = setInterval(() => { pvcmd.textContent = cmd.slice(0, ++i); if (i >= cmd.length) clearInterval(typing); }, 22); }
+    pvcmd.style.color = th.fg;
+    decode(th.preview);
+    if (user) clearInterval(auto);
+  }
+  ids.forEach(id => {
+    const th = D.themes[id], b = document.createElement("button");
+    b.type = "button"; b.className = "trow"; b.dataset.id = id; b.setAttribute("role", "option");
+    b.innerHTML = `<span class="ptr">❯</span><span class="nm">${esc(id)}</span><span class="sw">${th.swatch.slice(0, 6).map(c => `<span style="color:${c}">█</span>`).join("")}</span>`;
+    b.addEventListener("click", async () => {
+      if (b.getAttribute("aria-selected") === "true") {
+        if (await copy(`glowup theme ${id}`)) { const n = b.querySelector(".nm"); n.textContent = "copied"; setTimeout(() => n.textContent = id, 1200); }
+      } else show(id, true);
+    });
+    list.append(b);
+  });
+  show(ids[ti]); vio.observe(pv);
+  if (!still) auto = setInterval(() => { if (visible.has(pv)) show(ids[(ti + 1) % ids.length]); }, 4200);
+
+  // ── prompts: the three builder styles ────────────────────────────────────────────────
+  const pr = $("#prompts");
+  D.prompts.forEach(p => {
+    const l = document.createElement("pre"); l.innerHTML = `<span class="lbl"># ${p.style}</span>`;
+    const o = document.createElement("pre"); paint(o, [p.line]); pr.append(l, o);
+  });
+  const note = document.createElement("p"); note.className = "m"; note.textContent = "style, segments, name, lines, symbol. empty segments vanish."; pr.append(note);
+
+  // ── fetch: the Fedora logo, animated like glowup fetch --animate ─────────────────────
+  const flogo = $("#flogo"), cells = D.fetch.logo.map(l => l.flatMap(([t, fg, bg, b]) => [...t].map(ch => [ch, fg, bg, b])));
+  const FW = Math.max(...cells.map(r => r.length)), BL = [" ", 0, 0, 0];
+  cells.forEach(r => { while (r.length < FW + 3) r.push(BL); });
+  paint($("#finfo"), D.fetch.info);
+  const MIRROR = { "/": "\\", "\\": "/", "(": ")", ")": "(", "<": ">", ">": "<", "[": "]", "]": "[", "{": "}", "}": "{", b: "d", d: "b", p: "q", q: "p" };
+  const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  function hue(c, dh) {
+    const [r, g, b] = hex(c || "#dcd7ba").map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0;
+    if (mx !== mn) h = mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4;
+    return `hsl(${(((h * 60 + dh * 360) % 360) + 360) % 360} 78% 66%)`;
+  }
+  const shade = (c, k) => c ? `rgb(${hex(c).map(v => Math.round(v * k)).join(",")})` : 0;
+  let fmode = still ? "still" : "spin", ft0 = performance.now();
+  function frame(t) {
+    paint(flogo, cells.map((row, y) => {
+      if (fmode === "spin") {
+        const c = Math.cos(t * 1.4), a = Math.abs(c), half = FW / 2;
+        return row.map((_, x) => {
+          if (x >= FW) return BL;
+          const u = (x + .5 - half) / Math.max(a * half, .01);
+          if (Math.abs(u) > 1) return BL;
+          const sx = Math.min(FW - 1, Math.floor((u + 1) * half)), [ch, fg, bg, b] = c < 0 ? row[FW - 1 - sx] : row[sx];
+          return [c < 0 ? (MIRROR[ch] || ch) : ch, shade(fg, .5 + .5 * a), shade(bg, .5 + .5 * a), b];
+        });
+      }
+      if (fmode === "rainbow") return row.map(([ch, fg, bg, b], x) => [ch, ch.trim() ? hue(fg, x * .02 + y * .04 + t * .25) : fg, bg, b]);
+      if (fmode === "wave") { const k = Math.round(1.5 + 1.5 * Math.sin(t * 3 + y * .45)); return [...Array(k).fill(BL), ...row].slice(0, FW + 3); }
+      return row;
+    }));
+  }
+  const ctl = $("#fctl"), sync = () => ctl.querySelectorAll(".lnk").forEach(b => b.setAttribute("aria-selected", b.dataset.m === fmode));
+  ["still", "spin", "rainbow", "wave"].forEach(m => {
+    const b = document.createElement("button"); b.className = "lnk"; b.type = "button"; b.textContent = m; b.dataset.m = m;
+    b.addEventListener("click", () => { fmode = m; ft0 = performance.now(); sync(); frame(0); });
+    ctl.append(b);
+  });
+  sync(); frame(0); vio.observe(flogo);
+  if (!still) { let last = 0; const fl = now => { if (fmode !== "still" && visible.has(flogo) && now - last > 40) { frame((now - ft0) / 1000); last = now; } requestAnimationFrame(fl); }; requestAnimationFrame(fl); }
+
+  // ── reveal on entry ──────────────────────────────────────────────────────────────────
+  const rio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in-view"); rio.unobserve(e.target); } }), { rootMargin: "0px 0px -6% 0px" });
+  document.querySelectorAll(".reveal").forEach(el => rio.observe(el));
+  layout();
+})();
 </script>
 </body>
 </html>
