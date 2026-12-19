@@ -19,7 +19,7 @@
 
 set -u
 
-VERSION="2.14.2"
+VERSION="2.14.3"
 THEMES="catppuccin-mocha catppuccin-latte tokyo-night dracula gruvbox nord rose-pine rose-pine-dawn kanagawa synthwave everforest one-dark solarized-dark ayu-mirage github-dark monokai-pro"
 DEFAULT_THEME="catppuccin-mocha"
 TOOL_GROUPS_ALL="core cli dev cloud net gui"
@@ -806,8 +806,8 @@ __glowup_has zoxide && eval "$(zoxide init bash)"
 # greeting (export GLOWUP_QUIET=1 to silence)
 if [ -z "${GLOWUP_QUIET:-}" ] && [ -z "${TMUX:-}" ] && [ -z "${__GLOWUP_GREETED:-}" ]; then
   export __GLOWUP_GREETED=1
-  printf '\n  \033[1;38;2;%sm✦ \033[0;38;2;%sm%s@%s\033[38;2;%sm  ·  %s  ·  \033[38;2;%sm%s\033[0m\n\n' \
-    "$GLOWUP_ACCENT" "$GLOWUP_FG" "$USER" "${HOSTNAME%%.*}" "$GLOWUP_MUTED" "$(date '+%a %d %b, %H:%M')" "$GLOWUP_ACCENT2" "$GLOWUP_THEME"
+  printf '\n  \033[38;2;%sm❯\033[0m \033[38;2;%sm%s\033[0m  \033[38;2;%sm%s\033[0m\n\n' \
+    "$GLOWUP_ACCENT" "$GLOWUP_FG" "${HOSTNAME%%.*}" "$GLOWUP_MUTED" "$(date '+%H:%M')"
 fi
 
 # starship goes last: it wraps PROMPT_COMMAND
@@ -907,8 +907,8 @@ __glowup_has zoxide && (( ! $+functions[__zoxide_z] )) && eval "$(zoxide init zs
 # instant prompt, which warns about any output during startup
 if [ -z "${GLOWUP_QUIET:-}" ] && [ -z "${TMUX:-}" ] && [ -z "${__GLOWUP_GREETED:-}" ] && (( ! $+__p9k_instant_prompt_active )); then
   export __GLOWUP_GREETED=1
-  printf '\n  \033[1;38;2;%sm✦ \033[0;38;2;%sm%s@%s\033[38;2;%sm  ·  %s  ·  \033[38;2;%sm%s\033[0m\n\n' \
-    "$GLOWUP_ACCENT" "$GLOWUP_FG" "$USER" "${HOST%%.*}" "$GLOWUP_MUTED" "$(date '+%a %d %b, %H:%M')" "$GLOWUP_ACCENT2" "$GLOWUP_THEME"
+  printf '\n  \033[38;2;%sm❯\033[0m \033[38;2;%sm%s\033[0m  \033[38;2;%sm%s\033[0m\n\n' \
+    "$GLOWUP_ACCENT" "$GLOWUP_FG" "${HOST%%.*}" "$GLOWUP_MUTED" "$(date '+%H:%M')"
 fi
 
 # prompt goes last and replaces any prompt theme (oh-my-zsh ZSH_THEME, powerlevel10k:
@@ -1056,10 +1056,9 @@ function fish_greeting
     set -q glowup_quiet; and return   # `set -U glowup_quiet 1` to silence
     set -q TMUX; and return
     echo
-    set_color $glowup_accent --bold; printf '  ✦ '
-    set_color normal; set_color $glowup_fg; printf '%s@%s' $USER (prompt_hostname)
-    set_color $glowup_muted; printf '  ·  %s  ·  ' (date '+%a %d %b, %H:%M')
-    set_color $glowup_accent2; printf '%s\n' $glowup_theme
+    set_color $glowup_accent; printf '  ❯ '
+    set_color $glowup_fg; printf '%s  ' (prompt_hostname)
+    set_color $glowup_muted; printf '%s\n' (date '+%H:%M')
     set_color normal
     echo
 end
