@@ -19,7 +19,7 @@
 
 set -u
 
-VERSION="2.17.0"
+VERSION="2.17.1"
 THEMES="catppuccin-mocha catppuccin-latte tokyo-night dracula gruvbox nord rose-pine rose-pine-dawn kanagawa synthwave everforest one-dark solarized-dark ayu-mirage github-dark monokai-pro"
 DEFAULT_THEME="catppuccin-mocha"
 TOOL_GROUPS_ALL="core cli dev cloud net gui"
@@ -2129,23 +2129,29 @@ build_prompt_toml() { # → starship.toml text (without the palette values) from
   local PB_STYLE=round PB_SEGS="name dir git" PB_NAME="" PB_LINES=1 PB_SYM="❯"
   . "$PROMPT_BUILD"
   [ "$ICONS" = nerd ] || [ "$PB_STYLE" = plain ] || PB_STYLE=plain   # block ends need a Nerd Font
-  local fmt="" conf="" i=0 seg bgs="c1 c2 c3 c4" bg fgc st prev="" n
-  set -- $PB_SEGS; n=$#
-  for seg in $PB_SEGS; do
-    bg=$(set -- $bgs; shift $(( i % 4 )); echo "$1"); fgc=base; case $bg in c3|c4) fgc=text ;; esac
-    if [ "$PB_STYLE" = plain ]; then   # plain text needs bright colours, not the dark block surfaces
-      st="bold fg:$(set -- c1 c2 green yellow cyan magenta orange blue red; shift $(( i % 9 )); echo "$1")"; [ $i -gt 0 ] && fmt="$fmt "
-    else st="bg:$bg fg:$fgc"
-      if [ $i = 0 ]; then [ "$PB_STYLE" = round ] && fmt="[$RL](fg:$bg)"
-      else fmt="$fmt[$( [ "$PB_STYLE" = round ] && printf '%s' "$RR" || printf '\356\202\260')](fg:$prev bg:$bg)"; fi
-    fi
-    local pad=" "; [ "$PB_STYLE" = plain ] && pad=""
-    case $seg in
-      os)    fmt="$fmt\$os"; conf="$conf
-[os]
-disabled = false
+  # every segment is self-contained — its own ends and one trailing space — so a segment with
+  # nothing to show (no git repo, no slow command…) disappears without leaving gaps or stray caps
+  local fmt="" conf="" i=0 seg bg st o c ARROW; ARROW=$(printf '\356\202\260')
+  wrap() { # wrap CONTENT → the starship format of one segment, in its style ($st) and colour ($bg)
+    case $PB_STYLE in
+      plain) printf '[%s ](%s)' "$1" '$style' ;;
+      round) printf '[%s](fg:%s)[ %s ](%s)[%s](fg:%s) ' "$RL" "$bg" "$1" '$style' "$RR" "$bg" ;;
+      *)     printf '[ %s ](%s)[%s](fg:%s) ' "$1" '$style' "$ARROW" "$bg" ;;
+    esac
+  }
+  mod() { # mod NAME CONTENT [extra toml lines] → a module section using wrap
+    conf="$conf
+[$1]
 style = \"$st\"
-format = '[$pad\$symbol$pad](\$style)'
+format = '$(wrap "$2")'${3:+
+$3}"
+  }
+  for seg in $PB_SEGS; do
+    if [ "$PB_STYLE" = plain ]; then   # plain text needs bright colours, not the dark block surfaces
+      bg=$(set -- c1 c2 green yellow cyan magenta orange blue red; shift $(( i % 9 )); echo "$1"); st="bold fg:$bg"
+    else bg=$(set -- c1 c2 c3 c4; shift $(( i % 4 )); echo "$1"); st="bg:$bg fg:base"; case $bg in c3|c4) st="bg:$bg fg:text" ;; esac; fi
+    case $seg in
+      os)    fmt="$fmt\$os"; mod os '$symbol' "disabled = false
 [os.symbols]
 Macos = \"$I_APPLE\"
 Linux = \"$I_LINUX\"
@@ -2153,61 +2159,28 @@ Fedora = \"${I_FEDORA:-$I_LINUX}\"
 Ubuntu = \"$I_LINUX\"
 Debian = \"$I_LINUX\"
 Arch = \"$I_LINUX\"" ;;
-      name)  if [ -n "$PB_NAME" ]; then fmt="$fmt[$pad$PB_NAME$pad]($st)"
+      name)  if [ -n "$PB_NAME" ]; then fmt="$fmt$(wrap "$PB_NAME" | sed "s/\\\$style/$st/")"
              else fmt="$fmt\$username"; conf="$conf
 [username]
 show_always = true
 style_user = \"$st\"
 style_root = \"$st\"
-format = '[$pad\$user$pad](\$style)'"; fi ;;
-      host)  fmt="$fmt\$hostname"; conf="$conf
-[hostname]
-ssh_only = false
-style = \"$st\"
-format = '[$pad\$hostname$pad](\$style)'" ;;
-      dir)   fmt="$fmt\$directory"; conf="$conf
-[directory]
-style = \"$st\"
-format = '[$pad\$path$pad](\$style)'
-truncation_length = 3
+format = '$(wrap '$user')'"; fi ;;
+      host)  fmt="$fmt\$hostname"; mod hostname '$hostname' "ssh_only = false" ;;
+      dir)   fmt="$fmt\$directory"; mod directory '$path' "truncation_length = 3
 truncation_symbol = \"…/\"
 truncate_to_repo = false" ;;
-      git)   fmt="$fmt\$git_branch\$git_status"; conf="$conf
-[git_branch]
-symbol = \"$I_GIT\"
-style = \"$st\"
-format = '[$pad\$symbol\$branch](\$style)'
-[git_status]
-style = \"$st\"
-format = '[( \$all_status\$ahead_behind)$pad](\$style)'" ;;
-      langs) fmt="$fmt\$nodejs\$python\$rust\$golang"; local l; for l in nodejs python rust golang; do conf="$conf
-[$l]
-style = \"$st\"
-format = '[$pad\$symbol(\$version)$pad](\$style)'"; done ;;
-      cloud) fmt="$fmt\$aws\$kubernetes"; conf="$conf
-[aws]
-style = \"$st\"
-format = '[$pad\$symbol(\$region)$pad](\$style)'
-[kubernetes]
-disabled = false
-style = \"$st\"
-format = '[$pad\$symbol\$context$pad](\$style)'" ;;
-      duration) fmt="$fmt\$cmd_duration"; conf="$conf
-[cmd_duration]
-min_time = 2000
-style = \"$st\"
-format = '[$pad\$duration$pad](\$style)'" ;;
-      time)  fmt="$fmt\$time"; conf="$conf
-[time]
-disabled = false
-time_format = \"%R\"
-style = \"$st\"
-format = '[$pad\$time$pad](\$style)'" ;;
+      git)   fmt="$fmt\$git_branch\$git_status"; mod git_branch '$symbol$branch' "symbol = \"$I_GIT\""
+             mod git_status '$all_status$ahead_behind' ;;
+      langs) fmt="$fmt\$nodejs\$python\$rust\$golang"; for c in nodejs python rust golang; do mod $c '$symbol($version)'; done ;;
+      cloud) fmt="$fmt\$aws\$kubernetes"; mod aws '$symbol($region)'; mod kubernetes '$symbol$context' "disabled = false" ;;
+      duration) fmt="$fmt\$cmd_duration"; mod cmd_duration '$duration' "min_time = 2000" ;;
+      time)  fmt="$fmt\$time"; mod time '$time' "disabled = false
+time_format = \"%R\"" ;;
     esac
-    prev=$bg; i=$((i + 1))
+    i=$((i + 1))
   done
-  [ "$PB_STYLE" = plain ] || [ $n = 0 ] || fmt="$fmt[$( [ "$PB_STYLE" = round ] && printf '%s' "$RR" || printf '\356\202\260')](fg:$prev)"
-  if [ "$PB_LINES" = 2 ]; then fmt="$fmt\$line_break"; else fmt="$fmt "; fi
+  [ "$PB_LINES" = 2 ] && fmt="$fmt\$line_break"
   printf '%s\n' "\"\$schema\" = 'https://starship.rs/config-schema.json'" "# managed by glowup — rebuild with: glowup customize build" \
     "add_newline = $( [ "$PB_LINES" = 2 ] && echo true || echo false )" "command_timeout = 800" 'palette = "glowup"' \
     "format = \"\"\"$fmt\$character\"\"\"" "$conf" "" "[character]" \
