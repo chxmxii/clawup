@@ -19,7 +19,7 @@
 
 set -u
 
-VERSION="2.16.0"
+VERSION="2.17.0"
 THEMES="catppuccin-mocha catppuccin-latte tokyo-night dracula gruvbox nord rose-pine rose-pine-dawn kanagawa synthwave everforest one-dark solarized-dark ayu-mirage github-dark monokai-pro"
 DEFAULT_THEME="catppuccin-mocha"
 TOOL_GROUPS_ALL="core cli dev cloud net gui"
@@ -348,7 +348,7 @@ EOF
 # only the core CLI set is installed from the package manager; the extra
 # installers (rustup, aws, kubectl, kind, hugo, …) work everywhere on Linux.
 FED_core="git gh git-delta jq fzf ripgrep fd-find bat eza zoxide starship tmux fish neovim vim-enhanced curl wget2-wget unzip zip tar rsync tree less man-db man-pages bash-completion which file procps-ng"
-FED_cli="lazygit btop duf ncdu tldr fastfetch age ImageMagick"
+FED_cli="lazygit btop duf ncdu tldr fastfetch chafa age ImageMagick"
 FED_dev="gcc-c++ clang lld llvm openssl-devel golang python3-pip pipx podman postgresql postgresql-server postgresql-contrib"
 FED_cloud="terraform"
 FED_net="nmap-ncat bind-utils whois traceroute tcpdump strace lsof openvpn openssl iproute iputils"
@@ -397,7 +397,7 @@ compute_missing_pkgs() {
   fi
   # generic: command → package name per manager (core + a few cli tools)
   local pair cmd pkg
-  for pair in git:git gh:gh jq:jq fzf:fzf rg:ripgrep fd:fd bat:bat eza:eza zoxide:zoxide tmux:tmux fish:fish nvim:neovim curl:curl unzip:unzip delta:git-delta lazygit:lazygit btop:btop; do
+  for pair in git:git gh:gh jq:jq fzf:fzf rg:ripgrep fd:fd bat:bat eza:eza zoxide:zoxide tmux:tmux fish:fish nvim:neovim curl:curl unzip:unzip delta:git-delta lazygit:lazygit btop:btop fastfetch:fastfetch chafa:chafa; do
     cmd=${pair%%:*}; pkg=${pair#*:}
     case "$cmd:$PM" in fd:apt) pkg=fd-find ;; bat:apt) has batcat && continue ;; fd:*) has fdfind && continue ;; esac
     has "$cmd" || MISSING_PKGS="$MISSING_PKGS $pkg"
@@ -2015,7 +2015,7 @@ cmd_mode() {
   else ok "Clawd modes off"; fi
 }
 
-# glowup fetch [IMAGE] [-w COLS] [--ascii] — fastfetch beside Clawd, or beside any picture turned into terminal art
+# glowup fetch [clawd | IMAGE] [-w COLS] [--ascii] — system info beside your OS logo, Clawd, or any picture as terminal art
 img2term() { # img2term FILE COLS blocks|ascii → coloured text (chafa if installed, else python3 + Pillow)
   if [ "$3" = blocks ] && has chafa; then chafa -f symbols --symbols block+border+space -s "${2}x" "$1"; return; fi
   has python3 || { err "glowup fetch needs chafa or python3 (with Pillow) to draw pictures"; return 1; }
@@ -2055,36 +2055,71 @@ else:                                                          # half blocks: tw
 print("\n".join(out))
 PYEOF
 }
+os_family() { # → macos fedora ubuntu debian arch linux
+  [ "$(uname -s)" = Darwin ] && { echo macos; return; }
+  local id="" like=""
+  [ -r /etc/os-release ] && { id=$(. /etc/os-release; echo "${ID:-}"); like=$(. /etc/os-release; echo "${ID_LIKE:-}"); }
+  case " $id $like " in
+    *" fedora "*|*" rhel "*|*" centos "*) echo fedora ;; *" ubuntu "*) echo ubuntu ;; *" debian "*) echo debian ;;
+    *" arch "*) echo arch ;; *) echo linux ;;
+  esac
+}
+os_art() { # os_art FAMILY → its ASCII logo in its colour (used when fastfetch isn't installed)
+  local c
+  case "$1" in
+    fedora) c='#3c6eb4'; set -- '      _____' '     /   __)\' '     |  /  \ \' '  ___|  |__/ /' ' / (_    _)_/' '/ /  |  |' '\ \__/  |' ' \(_____/' ;;
+    macos)  c='#a2aaad'; set -- '        .:'"'" '    __ :'"'"'__' " .'\`__\`-'__\`\`." ":__________.-'" ':_________:' ' :_________`-;' "  \`.__.-.__.'" ;;
+    ubuntu) c='#e95420'; set -- '         _' '     ---(_)' ' _/  ---  \' '(_) |   |' '  \  --- _/' '     ---(_)' ;;
+    debian) c='#d70a53'; set -- '  _____' ' /  __ \' '|  /    |' '|  \___-' '-_' '  --_' ;;
+    arch)   c='#1793d1'; set -- '      /\' '     /  \' '    /\   \' '   /      \' '  /   ,,   \' ' /   |  |  -\' "/_-''    ''-_\\" ;;
+    *)      c='#e5c07b'; set -- '    .--.' '   |o_o |' '   |:_/ |' '  //   \ \' ' (|     | )' "/'\\_   _/\`\\" '\___)=(___/' ;;
+  esac
+  local l; for l in "$@"; do printf '%s%s\033[0m\n' "$(fgc "$c")" "$l"; done
+}
 cmd_fetch() {
-  local img="" cols=36 mode=blocks logo
+  local img="" cols=36 mode=blocks logo="" what=os
   while [ $# -gt 0 ]; do
     case "$1" in
       -w|--width) cols=${2:-36}; shift ;;
       --width=*) cols=${1#*=} ;;
       --ascii) mode=ascii ;;
-      -h|--help) printf 'glowup fetch [IMAGE] [-w COLS] [--ascii]   system info beside Clawd, or beside any picture\n'; return 0 ;;
-      *) img=$1 ;;
+      clawd) what=clawd ;;
+      -h|--help) printf 'glowup fetch [clawd | IMAGE] [-w COLS] [--ascii]   system info beside your OS logo, Clawd, or any picture\n'; return 0 ;;
+      *) img=$1; what=image ;;
     esac
     shift
   done
   case "$cols" in ''|*[!0-9]*) err "width must be a number of columns"; return 1 ;; esac
   load_theme "${THEME:-$DEFAULT_THEME}" >/dev/null 2>&1
-  logo=$(mktemp); trap 'rm -f "$logo"' RETURN
-  if [ -n "$img" ]; then
-    [ -r "$img" ] || { err "can't read $img"; return 1; }
-    img2term "$img" "$cols" "$mode" > "$logo" || return 1
-  else   # Clawd, his sprite at 2×: every quarter block becomes a full one
-    local O=$'\033[38;2;215;119;87m' Z=$'\033[0m'
-    printf '%s\n' "$O      ████████████████████████$Z" "$O      ████  ████████████  ████$Z" \
-      "$O  ████████████████████████████████$Z" "$O      ████████████████████████$Z" "$O        ██  ██        ██  ██$Z" > "$logo"
+  local keys="38;2;$(hexrgb "$ACCENT")" title="38;2;$(hexrgb "$ACCENT2")"
+  if [ $what = os ] && has fastfetch; then   # fastfetch knows every distro's logo
+    fastfetch --color-keys "$keys" --color-title "$title" --pipe false; return
   fi
-  local w h; h=$(wc -l < "$logo"); w=$(sed $'s/\033\\[[0-9;]*m//g' "$logo" | awk '{ n = length($0); if (n > m) m = n } END { print m + 0 }')
+  logo=$(mktemp) || return 1; trap 'rm -f "$logo"' RETURN
+  case $what in
+    image) [ -r "$img" ] || { err "can't read $img"; return 1; }
+           img2term "$img" "$cols" "$mode" > "$logo" || return 1 ;;
+    clawd) local O=$'\033[38;2;215;119;87m' Z=$'\033[0m'   # his sprite at 2×: every quarter block becomes a full one
+           printf '%s\n' "$O      ████████████████████████$Z" "$O      ████  ████████████  ████$Z" \
+             "$O  ████████████████████████████████$Z" "$O      ████████████████████████$Z" "$O        ██  ██        ██  ██$Z" > "$logo" ;;
+    os)    os_art "$(os_family)" > "$logo" ;;
+  esac
+  local w=0 h=0 l   # visible size of the logo (${#l} counts characters in a UTF-8 locale, also on macOS bash 3.2)
+  while IFS= read -r l; do h=$((h + 1)); [ ${#l} -gt $w ] && w=${#l}; done < <(sed $'s/\033\\[[0-9;]*m//g' "$logo")
   if has fastfetch; then
-    fastfetch --file-raw "$logo" --logo-width "$w" --logo-height "$h" --logo-padding-right 3 \
-      --color-keys "38;2;$(hexrgb "$ACCENT")" --color-title "38;2;$(hexrgb "$ACCENT2")" --pipe false
-  else   # no fastfetch: the picture and a few lines of our own
-    cat "$logo"
-    printf '\n  %s%s@%s%s  %s · %s · up %s\n' "$(fgc "$ACCENT")" "$USER" "$(hostname)" "$C0" "$(uname -sr)" "${SHELL##*/}" "$(uptime 2>/dev/null | sed 's/.*up *//; s/, *[0-9]* user.*//')"
+    fastfetch --file-raw "$logo" --logo-width "$w" --logo-height "$h" --logo-padding-right 3 --color-keys "$keys" --color-title "$title" --pipe false
+  else   # no fastfetch: the logo with a few lines of our own beside it
+    local os up info i=0 K; K=$(fgc "$ACCENT")
+    if [ "$(uname -s)" = Darwin ]; then os="macOS $(sw_vers -productVersion 2>/dev/null)"; else os=$(. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-Linux}"); fi
+    up=$(uptime 2>/dev/null | sed 's/.*up *//; s/, *[0-9]* user.*//')
+    info=("$(fgc "$ACCENT2")$USER@${HOSTNAME%%.*}$C0" "${K}OS$C0      $os" "${K}Kernel$C0  $(uname -r)"
+          "${K}Uptime$C0  $up" "${K}Shell$C0   ${SHELL##*/}" "${K}Term$C0    ${TERM_PROGRAM:-${TERM:-?}}" "${K}Theme$C0   ${THEME:-$DEFAULT_THEME}")
+    local pad; pad=$(printf '%*s' $((w + 3)) '')
+    while IFS= read -r l || [ $i -lt ${#info[@]} ]; do
+      local vis; vis=$(printf '%s' "$l" | sed $'s/\033\\[[0-9;]*m//g')
+      printf '%s%*s%s\n' "$l" $((w + 3 - ${#vis})) '' "${info[$i]:-}"; i=$((i + 1)); l=""
+    done < "$logo"
+    while [ $i -lt ${#info[@]} ]; do printf '%s%s\n' "$pad" "${info[$i]}"; i=$((i + 1)); done
   fi
 }
 
@@ -2178,22 +2213,47 @@ format = '[$pad\$time$pad](\$style)'" ;;
     "format = \"\"\"$fmt\$character\"\"\"" "$conf" "" "[character]" \
     "success_symbol = '[$PB_SYM](bold fg:green)'" "error_symbol = '[$PB_SYM](bold fg:red)'" "vimcmd_symbol = '[❮](bold fg:green)'" "" "[palettes.glowup]"
 }
-cmd_build() { # glowup customize build — design the shell prompt step by step
+pb_clean() { local v=${1//\"/}; v=${v//\'/}; v=${v//]/}; printf '%s' "${v//[/}"; }   # text that goes inside TOML and starship's [text](style)
+pb_preview() { # glowup __pbpreview STYLE SEGS NAME LINES SYM → the prompt those answers make (fzf's live sidebar)
+  has starship || { printf 'install starship to see a preview\n'; return 0; }
+  load_theme "${THEME:-$DEFAULT_THEME}" >/dev/null 2>&1; set_glyphs
+  local tmp; tmp=$(mktemp -d) || return 0; trap 'rm -rf "$tmp"' RETURN
+  PROMPT_BUILD="$tmp/build" PROMPT_FILE="$tmp/prompt" STARSHIP_TOML="$tmp/starship.toml" BK="$tmp/bk"   # never your real config or backups
+  printf 'PB_STYLE=%q\nPB_SEGS=%q\nPB_NAME=%q\nPB_LINES=%q\nPB_SYM=%q\n' "$1" "$2" "$(pb_clean "$3")" "$4" "$5" > "$PROMPT_BUILD"
+  printf 'custom\n' > "$PROMPT_FILE"; write_starship >/dev/null
+  printf '\n  %spreview%s\n\n  ' "$(fgc "$MUTED")" "$C0"
+  STARSHIP_CONFIG="$STARSHIP_TOML" STARSHIP_SHELL= starship prompt --status 0 2>/dev/null | sed '2,$s/^/  /'
+  printf '%sgit status%s\n\n  ' "$(fgc "$FG")" "$C0"
+  STARSHIP_CONFIG="$STARSHIP_TOML" STARSHIP_SHELL= starship prompt --status 1 2>/dev/null | sed '2,$s/^/  /'
+  printf '\n\n  %s(after a failed command)%s\n' "$(fgc "$MUTED")" "$C0"
+}
+cmd_build() { # glowup customize build — design the shell prompt step by step, with a live preview beside each choice
   tty_ok || { err "glowup customize build needs a terminal"; return 1; }
   load_theme "${THEME:-$DEFAULT_THEME}" >/dev/null 2>&1; set_glyphs
-  local style segs name lines sym
-  style=$(ask "style" "round     ( blocks with round ends )" "sharp     ( blocks with arrows )" "plain     ( coloured text, no blocks )") || return 0; style=${style%% *}
+  local style segs name lines sym self=$0 pv q ASK_PREVIEW
+  [ -f "$self" ] || self=$(command -v glowup)
+  pv() { printf 'bash %q __pbpreview' "$self"; }   # the preview command fzf runs, answers appended
+  q() { printf '%q' "$1"; }
+  ASK_PREVIEW="$(pv) {1} $(q "name dir git") '' 1 $(q ❯)" \
+    style=$(ask "style" "round     ( blocks with round ends )" "sharp     ( blocks with arrows )" "plain     ( coloured text, no blocks )") || return 0; style=${style%% *}
   if has fzf; then
     segs=$(printf '%s\n' "os        distro icon" "name      your name, or any text" "host      machine name" "dir       folder" "git       branch and status" \
       "langs     node / python / rust / go versions" "cloud     aws region, kubernetes context" "duration  how long the last command took" "time      clock" \
-      | fzf --multi --nth=1 --height=50% --layout=reverse --border=rounded --prompt="segments (tab = pick, enter = done) ❯ " --header="in this order; leave empty for the defaults" | awk '{print $1}' | tr '\n' ' ')
+      | fzf --multi --nth=1 --height=60% --layout=reverse --border=rounded --prompt="segments (tab = pick, enter = done) ❯ " --header="in this order; leave empty for the defaults" \
+          --preview="bash $(q "$self") __pbpreview_segs $(q "$style") '' 1 $(q ❯) {+1}" --preview-window=right,55%,border-left | awk '{print $1}' | tr '\n' ' ')
   else read -r -p "segments, in order ($PB_SEGS_ALL) [name dir git]: " segs < /dev/tty; fi
   segs=$(echo ${segs:-name dir git})
   name=""
-  case " $segs " in *" name "*) read -r -p "name to show (enter = your username): " name < /dev/tty ;; esac
-  name=${name//\"/}; name=${name//\'/}; name=${name//]/}; name=${name//[/}   # it goes inside TOML and starship's [text](style)
-  lines=$(ask "layout" "1  one line" "2  two lines (symbol below)") || return 0; lines=${lines%% *}
-  sym=$(ask "prompt symbol" "❯" "➜" "λ" "›" "\$" "→" ">") || return 0
+  case " $segs " in *" name "*)
+    if has fzf; then name=$(: | fzf --disabled --print-query --height=60% --layout=reverse --border=rounded --prompt="name (enter = your username) ❯ " \
+                         --preview="$(pv) $(q "$style") $(q "$segs") {q} 1 $(q ❯)" --preview-window=right,55%,border-left | head -1)
+    else read -r -p "name to show (enter = your username): " name < /dev/tty; fi ;;
+  esac
+  name=$(pb_clean "$name")
+  ASK_PREVIEW="$(pv) $(q "$style") $(q "$segs") $(q "$name") {1} $(q ❯)" \
+    lines=$(ask "layout" "1  one line" "2  two lines (symbol below)") || return 0; lines=${lines%% *}
+  ASK_PREVIEW="$(pv) $(q "$style") $(q "$segs") $(q "$name") $(q "$lines") {1}" \
+    sym=$(ask "prompt symbol" "❯" "➜" "λ" "›" "\$" "→" ">") || return 0
   mkdir -p "$GDIR"
   printf 'PB_STYLE=%q\nPB_SEGS=%q\nPB_NAME=%q\nPB_LINES=%q\nPB_SYM=%q\n' "$style" "$segs" "$name" "$lines" "$sym" > "$PROMPT_BUILD"
   printf 'custom\n' > "$PROMPT_FILE"
@@ -2205,7 +2265,8 @@ cmd_build() { # glowup customize build — design the shell prompt step by step
 # glowup customize — one menu over every setting; each pick runs the matching glowup command
 ask() { # ask "question" option… → the picked option on stdout (fzf, else a numbered list)
   local q=$1; shift
-  if has fzf; then printf '%s\n' "$@" | fzf --height=40% --layout=reverse --border=rounded --prompt="$q ❯ " --no-multi
+  if has fzf; then printf '%s\n' "$@" | fzf --height=40% --layout=reverse --border=rounded --prompt="$q ❯ " --no-multi \
+    ${ASK_PREVIEW:+--preview="$ASK_PREVIEW" --preview-window=right,55%,border-left}
   else local o PS3="$q ❯ "; select o in "$@"; do [ -n "$o" ] && { printf '%s' "$o"; break; }; done < /dev/tty; fi
 }
 cmd_customize() {
@@ -2601,7 +2662,7 @@ usage() {
 glowup $VERSION — rebuild & theme your terminal: tools, shells, tmux, Claude Code
 
 usage:
-  glowup                         pick a theme (installs on first run)
+  glowup                         glowup fetch (installs on first run)
   glowup install [options]       --theme NAME   --tools=core,cli,dev,cloud,net,gui
                                  --minimal (core tools only)   --plain   -y
                                  --no-tools --no-tmux --no-bash --no-zsh --no-fish
@@ -2622,7 +2683,7 @@ usage:
   glowup prompt [minimal|powerline]  starship prompt: one plain line, or the powerline blocks
   glowup customize               one menu for all of it: theme, Claude theme, prompt, Clawd, modes, icons
   glowup customize build         design your shell prompt: style (round / arrows / plain), segments, name, symbol
-  glowup fetch [IMG] [-w N] [--ascii]  system info beside Clawd, or any picture as terminal art
+  glowup fetch [clawd|IMG] [-w N] [--ascii]  system info beside your OS logo, Clawd, or any picture
   glowup doctor                  check your setup
   glowup uninstall [-y]          remove glowup's changes (keeps installed tools)
 
@@ -2647,6 +2708,8 @@ case "${1:-}" in
   mode|modes) shift; cmd_mode "$@" ;;
   prompt) cmd_prompt "${2:-}" ;;
   customize|config) case "${2:-}" in build) cmd_build ;; *) cmd_customize ;; esac ;;
+  __pbpreview) shift; pb_preview "$@" ;;
+  __pbpreview_segs) shift; pb_preview "$1" "$(shift 4; echo "$*")" "$2" "$3" "$4" ;;   # fzf's {+1}: the picked segments as separate words
   fetch) shift; cmd_fetch "$@" ;;
   claude) cmd_claude_theme "${2:-}" ;;
   buddy) case "${2:-}" in
@@ -2656,6 +2719,6 @@ case "${1:-}" in
                      ok "Clawd sits $( [ "$2" = top ] && echo on top of || echo beside ) your status line" ;;
            *) usage; exit 1 ;;
          esac ;;
-  "") if [ -f "$STATE" ]; then cmd_theme ""; else cmd_install; fi ;;
+  "") if [ -f "$STATE" ]; then cmd_fetch; else cmd_install; fi ;;
   *) usage; exit 1 ;;
 esac

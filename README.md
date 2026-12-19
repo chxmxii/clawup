@@ -11,8 +11,9 @@ glowup claude [name]            # switch only Claude Code (hacker, sakura, glowu
 glowup mode [name…|all|off]     # Clawd modes: beer, rapper, killer, doomsday, dune, explicit
 glowup prompt minimal|powerline  # one-line prompt (folder branch ❯) or the powerline blocks
 glowup customize                # one menu for everything: theme, Claude theme, prompt, Clawd, modes, icons
-glowup customize build          # design your prompt: round / arrow / plain, segments, any name, layout, symbol
-glowup fetch [img] [-w N] [--ascii]  # fastfetch beside Clawd, or beside any picture as terminal art
+glowup customize build          # design your prompt step by step, with a live preview beside every choice
+glowup                          # = glowup fetch: system info beside your OS logo (Fedora, macOS, Ubuntu…)
+glowup fetch [clawd|img] [-w N] [--ascii]  # … or beside Clawd, or any picture as terminal art
 glowup tools [--check|--list]   # install / audit the toolchain
 glowup doctor                   # check setup
 glowup uninstall                # remove glowup's changes (backups kept)
